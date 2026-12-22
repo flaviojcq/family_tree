@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "racines": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "frontend/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "frontend/src/main.ts",
+            "index": "frontend/src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "frontend/src/style.css"
+            ],
+            "outputPath": "dist/racines"
+          },
+          "configurations": {
+            "dev": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "buildTarget": "racines:build:dev",
+            "proxyConfig": "local-proxy.mjs"
+          }
+        }
+      }
+    }
+  }
+}

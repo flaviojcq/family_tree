@@ -1,0 +1,65 @@
+<dialog #info aria-labelledby="profileName" (cancel)="$event.preventDefault(); close()">
+  @if (person(); as p) {
+    <button class="close" (click)="close()" [disabled]="store.busy()">Fermer</button>
+    <small class="eyebrow">FICHE INDIVIDUELLE</small>
+    <h2 id="profileName">{{ p.name }}</h2>
+    <div class="columns">
+      <div class="history">
+        @if (store.warnings().get(p.id); as warnings) {
+          <section class="evidence">
+            <strong>⚠ Informations à vérifier</strong>
+            @for (message of warnings; track message) {
+              <p>{{ message }}</p>
+            }
+            <small
+              >Les valeurs sont conservées séparément. Consulte les événements et la source avant de
+              modifier la fiche.</small
+            >
+          </section>
+        }
+        @if (!store.persistent()) {
+          <div class="notice">Modifications temporaires. Exporte le JSON avant de quitter.</div>
+        }
+        @if (editor(); as draft) {
+          <event-editor [person]="p" [original]="draft.original" (done)="editor.set(null)" />
+        } @else {
+          <div class="title">
+            <h3>Au fil de sa vie</h3>
+            <button class="primary add" (click)="edit()">+ Ajouter un événement</button>
+          </div>
+          <life-timeline [person]="p" (edit)="edit($event)" (inspect)="open($event)" />
+        }
+      </div>
+      <div class="kin">
+        <button
+          class="primary tree-action"
+          [disabled]="!!editor()"
+          (click)="info.close(); openTree.emit(p)"
+        >
+          Voir son arbre ↗
+        </button>
+        <button
+          class="home-action"
+          [attr.aria-pressed]="store.favorite() === p.id"
+          (click)="store.remember(p)"
+        >
+          {{
+            store.favorite() === p.id
+              ? '★ Personne de départ'
+              : '☆ Choisir comme personne de départ'
+          }}
+        </button>
+        @for (group of groups(); track group.title) {
+          @if (group.items.length) {
+            <h3>{{ group.title }}</h3>
+            @for (other of group.items; track other.id) {
+              <button class="relative" [disabled]="!!editor()" (click)="open(other)">
+                {{ other.name }} ›
+              </button>
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+</dialog>

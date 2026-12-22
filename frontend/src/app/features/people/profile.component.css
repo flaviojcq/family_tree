@@ -1,0 +1,93 @@
+dialog::backdrop {
+  background: #18352c55;
+}
+
+dialog p {
+  overflow-wrap: anywhere;
+}
+dialog h3 {
+  margin: 20px 0 6px;
+  font-size: 14px;
+}
+.tree-action,
+.home-action {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.tree-action:hover {
+  background: #153e32;
+}
+.home-action[aria-pressed='true'] {
+  background: #e8f1e9;
+}
+.relative {
+  padding: 8px 10px;
+  margin: 2px;
+  overflow-wrap: anywhere;
+}
+dialog {
+  width: min(920px, 95vw);
+  padding: clamp(16px, 3vw, 34px);
+  max-height: 90dvh;
+  border-radius: 20px;
+  box-shadow: 0 12px 55px #18352c24;
+}
+.close {
+  float: right;
+}
+.eyebrow {
+  letter-spacing: 1.6px;
+  font-size: 10px;
+}
+h2 {
+  font-size: clamp(23px, 3vw, 32px);
+  margin: 8px 0 24px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.columns {
+  clear: both;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 26px;
+  border-top: 1px solid #dfe6df;
+  padding-top: 20px;
+}
+.kin {
+  border-left: 1px solid #dfe6df;
+  padding-left: 22px;
+}
+.kin .tree-action {
+  margin-top: 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.title h3 {
+  margin: 0;
+  font: normal 23px Georgia;
+}
+.notice {
+  color: #796136;
+  background: #faf5e8;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  .columns {
+    display: block;
+  }
+  .kin {
+    margin-top: 20px;
+    border: 0;
+    border-top: 1px solid #dfe6df;
+    padding: 14px 0 0;
+  }
+}

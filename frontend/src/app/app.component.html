@@ -1,0 +1,108 @@
+<header>
+  <svg width="40" height="44" viewBox="0 0 40 44" fill="#276452">
+    <path d="M18 41q3-16-10-23 8 1 12 9 2-11 13-13-13 8-11 27z" />
+    <path
+      d="M17 18Q6 10 20 1q8 11-3 17M11 16Q0 17 1 6q11 0 10 10M26 13Q24 3 36 4q0 10-10 9M25 29q3-11 15-10-1 12-15 10M15 31Q3 34 1 22q10-2 14 9"
+    />
+  </svg>
+  <strong>Racines</strong>
+  @if (store.ready()) {
+    <div class="switch" role="group" aria-label="Vue principale">
+      <button [attr.aria-pressed]="!journal()" (click)="journal.set(false)">Arbre</button>
+      <button [attr.aria-pressed]="journal()" (click)="journal.set(true)">Journal familial</button>
+    </div>
+    <span class="badge" role="status">{{
+      store.busy()
+        ? 'En cours…'
+        : store.saved()
+          ? 'Arbre sauvegardé'
+          : store.dirty()
+            ? 'Modifications à exporter'
+            : 'Arbre en mémoire'
+    }}</span>
+  }
+  <div class="actions">
+    @if (store.ready()) {
+      <button [disabled]="store.busy()" (click)="store.exportFile()">↓ Exporter JSON</button>
+      @if (store.source()) {
+        <button [disabled]="store.busy()" (click)="store.exportSource()">Source GEDCOM</button>
+      }
+    }
+    <button
+      class="primary"
+      [disabled]="store.busy()"
+      (click)="file.click()"
+      [title]="
+        store.local
+          ? 'Vérifier le fichier avant de modifier l’arbre local'
+          : 'Ouvrir pour cette session'
+      "
+    >
+      ↑ Importer
+    </button>
+    <input hidden #file type="file" accept=".ged,.gedcom,.json" (change)="load(file)" />
+  </div>
+</header>
+@if (store.error()) {
+  <button role="alert" (click)="store.error.set('')">{{ store.error() }} ×</button>
+}
+@if (store.pending(); as preview) {
+  <section class="import-review" aria-label="Aperçu de l’import">
+    <strong>Vérifier l’import</strong>
+    <p>{{ preview.label }}</p>
+    @if (preview.archive.gedcom) {
+      <p>Le texte GEDCOM est conservé dans le JSON. Les médias externes ne sont pas téléchargés.</p>
+      @if (preview.tags.length) {
+        <p>
+          Certaines balises restent dans la source ou sont partiellement interprétées, notamment
+          {{ preview.tags.join(', ') }}.
+        </p>
+      }
+    }
+    @if (preview.changedRelations) {
+      <p class="evidence">
+        Liens familiaux différents sur {{ preview.changedRelations }} fiches. Seul le remplacement
+        modifie les liens.
+      </p>
+    }
+    @if (preview.canEnrich) {
+      <p>Après enrichissement · {{ preview.mergedLabel }}</p>
+      <p>
+        Les identifiants et les noms concordent. L’enrichissement complète les anciens événements et
+        ajoute les déclarations distinctes. Les fiches et documents sont conservés. Des variantes
+        peuvent apparaître en double.
+      </p>
+      <button class="primary" [disabled]="store.busy()" (click)="confirmImport(true)">
+        Enrichir le journal
+      </button>
+    }
+    <button class="apply" [disabled]="store.busy()" (click)="confirmImport()">
+      {{ store.ready() ? 'Remplacer l’arbre' : 'Ouvrir l’arbre' }}
+    </button>
+    <button [disabled]="store.busy()" (click)="store.pending.set(null)">Annuler</button>
+  </section>
+}
+@if (store.ready()) {
+  <main>
+    <aside peopleDirectory (showPerson)="profile.open($event)"></aside>
+    <section familyTree #tree [hidden]="journal()" (showPerson)="profile.open($event)"></section>
+    @if (journal()) {
+      <family-journal (showPerson)="profile.open($event)" />
+    }
+  </main>
+  <person-profile #profile (openTree)="journal.set(false); tree.openTree($event)" />
+} @else if (!store.busy() && !store.pending()) {
+  <section class="empty-tree">
+    <small>RACINES</small>
+    <h1>Ton histoire familiale</h1>
+    <p>Ouvre un fichier GEDCOM de MyHeritage ou une archive JSON de Racines.</p>
+    <p>
+      {{
+        store.local
+          ? 'L’arbre sera enregistré sur cet ordinateur.'
+          : 'Les modifications restent dans cet onglet. Exporte le JSON pour les conserver.'
+      }}
+    </p>
+    <button class="primary" (click)="file.click()">Choisir un fichier</button>
+  </section>
+}

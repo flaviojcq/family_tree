@@ -1,0 +1,65 @@
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 12px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 4px;
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin: 5px 0 0;
+  padding: 10px;
+  font:
+    400 14px/1.4 'Segoe UI',
+    sans-serif;
+  border: 1px solid #c8d6cf;
+  border-radius: 8px;
+  color: #23483f;
+  background: white;
+}
+textarea {
+  resize: vertical;
+}
+.suggestions {
+  display: grid;
+  max-height: 150px;
+  overflow: auto;
+}
+.suggestions button {
+  text-align: left;
+}
+.chip {
+  background: #e8f1ea;
+  font-size: 13px;
+  margin: 6px 6px 0 0;
+  padding: 6px 9px;
+  overflow-wrap: anywhere;
+}
+.buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.danger {
+  margin-left: auto;
+  color: #8f382e;
+}
+@media (max-width: 540px) {
+  .pair {
+    display: block;
+  }
+}

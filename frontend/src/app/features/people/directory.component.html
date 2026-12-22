@@ -1,0 +1,49 @@
+<h2>
+  Personnes <small>{{ people().length }}</small>
+</h2>
+<input
+  type="search"
+  aria-label="Rechercher une personne"
+  placeholder="Nom, lieu ou année…"
+  [value]="query()"
+  (input)="query.set($any($event.target).value)"
+/>
+<button
+  class="review-filter"
+  [disabled]="!warnings().size"
+  [title]="warnings().size ? 'Filtrer les fiches signalées' : 'Aucune incohérence détectée'"
+  [attr.aria-pressed]="onlyWarnings() && warnings().size > 0"
+  (click)="onlyWarnings.set(!onlyWarnings())"
+>
+  {{
+    onlyWarnings() && warnings().size
+      ? 'Voir tout le monde'
+      : '⚠ À vérifier (' + warnings().size + ')'
+  }}
+</button>
+<nav>
+  @for (p of matches(); track p.id) {
+    <button [class.active]="focus() === p" (click)="showPerson.emit(p)">
+      @if (warnings().get(p.id); as issues) {
+        <span
+          class="warning-icon"
+          role="img"
+          [attr.aria-label]="'Informations à vérifier. ' + issues.join('. ')"
+          [title]="issues.join(' · ')"
+          >⚠</span
+        >
+      }
+      <i [style.background]="color(p)">{{ initials(p) }}</i>
+      <span
+        >{{ p.name }}<small>{{ years(p) }}</small></span
+      >
+    </button>
+  } @empty {
+    <p>Aucun résultat</p>
+  }
+</nav>
+<footer>
+  Fichiers .ged ou .json<br />{{
+    local ? 'Chaque import remplace private/arbre.json.' : 'Lecture locale pour cette session.'
+  }}
+</footer>

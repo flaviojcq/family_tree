@@ -1,0 +1,200 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:host {
+  background:
+    radial-gradient(#d7dfd7 0.85px, transparent 1px) 0 0/19px 19px,
+    #f6f7f2;
+  overflow: hidden;
+}
+.bar {
+  justify-content: space-between;
+  padding: 24px 4% 0;
+}
+.bar small {
+  letter-spacing: 2px;
+  font-size: 10px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.bar > div {
+  min-width: 0;
+}
+.bar button {
+  flex: none;
+}
+.view {
+  overflow: auto;
+  flex: 1;
+  display: grid;
+  place-items: safe center;
+}
+.view > div {
+  overflow: hidden;
+  flex: none;
+}
+.paper {
+  position: relative;
+  transform-origin: top left;
+}
+.card {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(var(--generation-scale, 1));
+
+  padding: 6px;
+  box-shadow: 0 4px 10px #2148370d;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.card:hover {
+  box-shadow: 0 5px 16px #21483721;
+}
+.tools {
+  margin: auto;
+}
+.card i {
+  margin: 0 auto;
+  width: 32px;
+  height: 32px;
+}
+.card small {
+  margin: 0;
+  flex: none;
+}
+.card b {
+  font: normal 18px/20px Georgia;
+  overflow-wrap: anywhere;
+}
+.card .given {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card .surname {
+  display: block;
+}
+.chosen small {
+  color: #e1eee6;
+}
+.chosen {
+  border-color: #205847;
+  outline: 3px solid #bfd4c7;
+}
+.tools {
+  padding: 4px;
+  background: white;
+  border: 1px solid #d7dfd9;
+  border-radius: 12px;
+  margin: 10px auto 22px;
+  font-size: 13px;
+}
+.tools button {
+  border: 0;
+  font-size: 16px;
+  padding: 7px 12px;
+}
+.tools button:last-child {
+  font-size: 13px;
+  border-left: 1px solid #d7dfd9;
+}
+.modes {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  padding: 12px 4%;
+  font-size: 13px;
+  color: #47675d;
+}
+.modes div {
+  display: flex;
+  background: white;
+  border: 1px solid #d7dfd9;
+  border-radius: 12px;
+  padding: 3px;
+}
+.modes button {
+  border: 0;
+  padding: 8px 12px;
+}
+.modes select {
+  font: inherit;
+  color: #205847;
+  background: white;
+  border: 1px solid #c7d7cc;
+  border-radius: 9px;
+  padding: 8px;
+  margin-left: 6px;
+  max-width: 55vw;
+  cursor: pointer;
+}
+.modes [aria-pressed='true'] {
+  background: #205847;
+  color: white;
+}
+.view {
+  cursor: grab;
+  user-select: none;
+  grid-template-columns: 100%;
+  grid-template-rows: 100%;
+  min-height: 0;
+}
+.view:active {
+  cursor: grabbing;
+}
+.card.side {
+  padding: 4px 6px;
+  border-radius: 11px;
+}
+.card.side b {
+  font: normal 15px/17px Georgia;
+}
+.card.side small {
+  font-size: 11px;
+}
+.modes select {
+  max-width: min(230px, 55vw);
+}
+.card,
+.paper svg g,
+.paper svg path {
+  transition: opacity 0.15s ease;
+}
+.paper .faded {
+  opacity: 0.2;
+}
+.paper svg {
+  pointer-events: none;
+}
+:host > small {
+  padding: 0 4% 8px;
+}
+
+@media (max-width: 800px) {
+  .bar {
+    padding-top: 12px;
+  }
+  .tools {
+    margin: 4px auto;
+  }
+  .modes {
+    font-size: 11px;
+    padding: 6px 3%;
+  }
+  .modes button,
+  .tools button,
+  .tools button:last-child {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .tools {
+    gap: 4px;
+  }
+}

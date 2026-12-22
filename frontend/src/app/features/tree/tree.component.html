@@ -1,0 +1,158 @@
+<div class="bar">
+  <div>
+    <small>ARBRE FAMILIAL</small>
+    <h1>{{ focus().name }}</h1>
+  </div>
+  <button (click)="inspect(focus())">Voir la fiche ↗</button>
+</div>
+<div class="modes">
+  <div role="group" aria-label="Vue de l’arbre">
+    <button [attr.aria-pressed]="mode() === 'family'" (click)="change('family', view)">
+      Proches
+    </button>
+    <button [attr.aria-pressed]="mode() === 'ancestors'" (click)="change('ancestors', view)">
+      Ancêtres
+    </button>
+    <button [attr.aria-pressed]="mode() === 'cousins'" (click)="change('cousins', view)">
+      Avec cousins
+    </button>
+  </div>
+  @if (mode() !== 'family') {
+    <label
+      >Générations
+      <select #levels [disabled]="!chart().available" (change)="setLimit(levels.value, view)">
+        <option value="0" [selected]="!limit()">Toutes</option>
+        @for (level of generations(); track level) {
+          <option [value]="level" [selected]="level === limit()">
+            {{ level
+            }}{{
+              level === 1
+                ? ' · Parents'
+                : level === 2
+                  ? ' · Grands-parents'
+                  : level === 3
+                    ? ' · Arrière-grands-parents'
+                    : ''
+            }}
+          </option>
+        }
+        @if (limit() > chart().available) {
+          <option [value]="limit()" [selected]="true">{{ limit() }} max.</option>
+        }
+      </select></label
+    >
+    @if (mode() === 'cousins') {
+      <label
+        >Branches latérales
+        <select #scope (change)="setCousinDepth(scope.value, view)" [value]="cousinDepth()">
+          <option value="0">Toutes</option>
+          <option value="2">Depuis les grands-parents</option>
+          <option value="3">Depuis les arrière-grands-parents</option>
+          <option value="4">Depuis les arrière-arrière-grands-parents</option>
+        </select>
+      </label>
+    }
+    <span
+      >{{ chart().nodes.length }} sur {{ people().length }} ·
+      @if (chart().highest) {
+        {{ chart().highest }} génération{{ chart().highest > 1 ? 's' : '' }} au-dessus
+      } @else {
+        Aucun parent connu
+      }
+      @if (chart().below) {
+        · {{ chart().below }} génération{{ chart().below > 1 ? 's' : '' }} en dessous
+      }
+    </span>
+  }
+</div>
+@if (chart().cycle) {
+  <small role="alert"
+    >Boucle détectée dans les liens de parenté. Vérifie les fiches concernées.</small
+  >
+}
+<div
+  class="view"
+  #view
+  (pointerdown)="drag($event, view)"
+  (wheel)="scale(-$event.deltaY, view, $event)"
+>
+  <div [style.width.px]="chart().width * zoom()" [style.height.px]="chart().height * zoom()">
+    <div class="paper" [style.width.px]="chart().width" [style.transform]="'scale(' + zoom() + ')'">
+      <svg
+        [attr.width]="chart().width"
+        [attr.height]="chart().height"
+        fill="none"
+        stroke="#759687"
+        stroke-width="1.7"
+      >
+        @for (link of visibleLinks(); track $index) {
+          <g
+            [class.faded]="hover() && $index < links().length"
+            [class.lineage]="$index >= links().length"
+            [attr.stroke]="link.color"
+            [attr.fill]="link.color"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="miter"
+          >
+            @if (mode() === 'cousins') {
+              <path [attr.d]="link.outline" stroke="#f6f7f2" stroke-width="8" fill="none" />
+            }
+            <path [attr.d]="link.outline" fill="none" />
+            @if (link.parents.length > 1) {
+              <circle [attr.cx]="link.x" [attr.cy]="link.jointY" r="3.5" />
+            }
+            @if (link.arms.length > 1) {
+              <circle [attr.cx]="link.x" [attr.cy]="link.split" r="2.5" />
+            }
+          </g>
+        }
+      </svg>
+      @for (n of chart().nodes; track $index) {
+        <button
+          class="card"
+          [style.--generation-scale]="cardScale(n.level)"
+          [class.side]="n.side"
+          [style.width.px]="n.side ? sideWidth : cardWidth"
+          [style.height.px]="n.side ? sideHeight : cardHeight"
+          [class.chosen]="n.person === focus()"
+          [style.left.px]="n.x"
+          [style.top.px]="n.y"
+          [title]="n.person.name + ' · ' + years(n.person)"
+          (mouseenter)="hover.set(n.person.id)"
+          (mouseleave)="hover.set(null)"
+          [class.faded]="hover() && !highlighted().has(n.person.id)"
+          (click)="inspect(n.person)"
+        >
+          @if (warnings().get(n.person.id); as issues) {
+            <span
+              class="warning-icon"
+              role="img"
+              [attr.aria-label]="'Informations à vérifier. ' + issues.join('. ')"
+              [title]="issues.join(' · ')"
+              >⚠</span
+            >
+          }
+          @if (!n.side) {
+            <i [style.background]="color(n.person)">{{ initials(n.person) }}</i>
+          }
+          @let parts = names().get(n.person.id)!;
+          <b
+            ><span class="given">{{ parts.given }}</span
+            >&ngsp;<span class="surname">{{ parts.surname }}</span></b
+          >
+          <small>{{ years(n.person) }}</small>
+        </button>
+      }
+    </div>
+  </div>
+</div>
+<div class="tools">
+  <button aria-label="Réduire" (click)="scale(-1, view)">−</button
+  >{{ zoom() < 0.01 ? '&lt; 1' : (zoom() * 100).toFixed(0) }} %<button
+    aria-label="Agrandir"
+    (click)="scale(1, view)"
+  >
+    +</button
+  ><button (click)="fit(view)">Tout voir</button><button (click)="center(view)">Recentrer</button>
+</div>

@@ -1,0 +1,59 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:host {
+  padding: 24px 14px 0;
+  border-right: 1px solid #dfe6df;
+}
+nav {
+  overflow: auto;
+  flex: 1;
+}
+nav button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: 11px;
+  overflow-wrap: anywhere;
+}
+.active {
+  background: #e5f1ea;
+}
+footer {
+  padding: 16px 8px;
+  border-top: 1px solid #e6eae6;
+}
+
+@media (max-width: 800px) {
+  :host {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+  }
+  nav {
+    grid-column: span 2;
+    display: flex;
+  }
+  nav button {
+    white-space: nowrap;
+    padding: 6px;
+    width: auto;
+  }
+}
+
+.review-filter {
+  grid-column: 1/-1;
+  color: #784415;
+  background: #fff5da;
+  margin: 6px 0;
+}
+
+.review-filter:disabled {
+  color: #506158;
+  background: #f2f5f2;
+  opacity: 1;
+  cursor: default;
+}

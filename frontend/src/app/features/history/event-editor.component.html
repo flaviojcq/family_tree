@@ -1,0 +1,94 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <h3>{{ original() ? 'Modifier l’événement' : 'Nouvel événement' }}</h3>
+  <fieldset [disabled]="store.busy()">
+    <div class="pair">
+      <label
+        >Type<select formControlName="category">
+          @for (option of types; track option[0]) {
+            <option
+              [value]="option[0]"
+              [disabled]="
+                participants().length > 1 && (option[0] === 'birth' || option[0] === 'death')
+              "
+            >
+              {{ option[1] }}
+            </option>
+          }
+        </select></label
+      >
+      <label
+        >Date<input formControlName="date" placeholder="12/05/1963, 1963 ou vers 1963"
+      /></label>
+    </div>
+    <label
+      >Titre<input
+        formControlName="title"
+        maxlength="160"
+        placeholder="Premier jour à l’école du village"
+    /></label>
+    <label>Lieu<input formControlName="place" placeholder="Commune, département, pays" /></label>
+    <label
+      >Récit et sources<textarea
+        rows="4"
+        formControlName="story"
+        placeholder="Que s’est-il passé ? Qui l’a raconté ?"
+      ></textarea>
+    </label>
+    @if (!vital(form.controls.category.value)) {
+      <label
+        >Autres personnes concernées<input
+          type="search"
+          placeholder="Chercher un proche"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+      /></label>
+      @if (search().trim()) {
+        <div class="suggestions">
+          @for (p of suggestions(); track p.id) {
+            <button type="button" (click)="add(p.id)">{{ p.name }} · {{ years(p) }}</button>
+          } @empty {
+            <small>Aucune autre personne trouvée.</small>
+          }
+        </div>
+      }
+      @for (p of store.relatives(participants()); track p.id) {
+        @if (p.id !== person().id) {
+          <button type="button" class="chip" (click)="remove(p.id)">{{ p.name }} ×</button>
+        }
+      }
+      @if (participants().length > 1) {
+        <small>Les modifications seront visibles sur toutes ces fiches.</small>
+      }
+    }
+    <label
+      >Documents<input
+        type="file"
+        multiple
+        accept="application/pdf,image/jpeg,image/png,image/webp"
+        (change)="attach($any($event.target))"
+    /></label>
+    <small>PDF, JPEG, PNG ou WebP · 10 Mo par fichier</small>
+    @for (d of docs(); track d.id) {
+      <button
+        class="chip"
+        type="button"
+        (click)="detach(d.id)"
+        [attr.aria-label]="'Retirer ' + d.name"
+      >
+        {{ d.name }} ×
+      </button>
+    }
+    <div class="buttons">
+      <button class="primary" type="submit" [disabled]="form.invalid">
+        {{ store.busy() ? 'Sauvegarde…' : 'Enregistrer' }}
+      </button>
+      <button type="button" (click)="done.emit()">Annuler</button>
+      @if (original()) {
+        <button type="button" class="danger" (click)="delete()">Supprimer</button>
+      }
+    </div>
+  </fieldset>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+</form>

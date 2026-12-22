@@ -1,0 +1,59 @@
+<div class="paper-header">
+  <small>HISTOIRE DE LA FAMILLE</small>
+  <h1>Journal familial</h1>
+  <div class="filters">
+    <input
+      type="search"
+      aria-label="Rechercher dans les événements"
+      placeholder="Personne, lieu, année, récit…"
+      [value]="query()"
+      (input)="query.set($any($event.target).value); count.set(30)"
+    />
+    <select
+      aria-label="Filtrer par type"
+      (change)="type.set($any($event.target).value); count.set(30)"
+    >
+      <option value="">Tous les événements</option>
+      @for (option of types; track option[0]) {
+        <option [value]="option[0]">{{ option[1] }}</option>
+      }
+    </select>
+  </div>
+  <small
+    >{{ results().length }} événement{{ results().length > 1 ? 's' : '' }} · Ouvre une fiche pour
+    ajouter un événement.</small
+  >
+</div>
+<div class="entries">
+  @for (row of results().slice(0, count()); track row.event.id) {
+    <article>
+      <div class="when">
+        {{ row.event.date || 'Sans date' }}<small>{{ categories[row.event.category] }}</small>
+      </div>
+      <div class="content">
+        <h2>{{ row.event.title }}</h2>
+        @if (row.event.place) {
+          <span>{{ row.event.place }}</span>
+        }
+        @if (row.event.story) {
+          <p>{{ row.event.story }}</p>
+        }
+        <div>
+          @for (p of row.people; track p.id) {
+            <button class="who" (click)="showPerson.emit(p)">{{ p.name }} ›</button>
+          }
+        </div>
+        @for (d of row.event.documents; track d.id) {
+          <document-button [file]="d" />
+        }
+      </div>
+    </article>
+  } @empty {
+    <p>
+      Aucun événement trouvé. Essaie un autre filtre ou ouvre une fiche dans la liste des personnes.
+    </p>
+  }
+  @if (count() < results().length) {
+    <button (click)="count.set(count() + 30)">Afficher la suite</button>
+  }
+</div>

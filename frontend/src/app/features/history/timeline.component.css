@@ -1,0 +1,53 @@
+.timeline {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+article {
+  position: relative;
+  margin-left: 6px;
+  padding: 0 0 26px 20px;
+  border-left: 2px solid #c9dbd1;
+}
+article:last-child {
+  border-color: transparent;
+  padding-bottom: 5px;
+}
+article:before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: -6px;
+  background: #22634d;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #e6f1ea;
+}
+.date {
+  color: #38715a;
+  font-weight: 650;
+  font-size: 13px;
+}
+h4 {
+  font: normal 22px/1.25 Georgia;
+  margin: 5px 0;
+}
+.place {
+  color: #587368;
+}
+p {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.edit,
+.person {
+  font-size: 13px;
+  padding: 3px 6px;
+  border: 0;
+  color: #26634f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.edit {
+  float: right;
+}

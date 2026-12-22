@@ -1,0 +1,44 @@
+<div class="timeline">
+  @for (e of events(); track e.id) {
+    <article>
+      <button
+        class="edit"
+        (click)="edit.emit(e)"
+        [disabled]="store.busy()"
+        [attr.aria-label]="'Modifier ' + e.title"
+      >
+        Modifier
+      </button>
+      <div class="date">
+        {{ e.date || 'Date inconnue' }}
+        @if (e.title !== categories[e.category]) {
+          · {{ categories[e.category] }}
+        }
+      </div>
+      <h4>{{ e.title }}</h4>
+      @if (e.place) {
+        <div class="place">{{ e.place }}</div>
+      }
+      @if (e.story) {
+        <p>{{ e.story }}</p>
+      }
+      @if (e.personIds.length > 1) {
+        <div>
+          Avec
+          @for (other of store.relatives(e.personIds); track other.id) {
+            @if (other.id !== person().id) {
+              <button class="person" (click)="inspect.emit(other)">{{ other.name }}</button>
+            }
+          }
+        </div>
+      }
+      @for (doc of e.documents; track doc.id) {
+        <document-button [file]="doc" />
+      }
+    </article>
+  } @empty {
+    <p>
+      Aucun événement connu pour cette personne. Commence par une date, une photo ou un souvenir.
+    </p>
+  }
+</div>

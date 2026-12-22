@@ -1,0 +1,40 @@
+{
+  "name": "family-tree",
+  "private": true,
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build --base-href ./ && node offline.mjs",
+    "test": "node --experimental-strip-types --test tests/*.mjs",
+    "test:ui": "node --test tests/ui/*.mjs",
+    "check": "npm run lint && npm run format:check && npm test && npm run test:unit && npm run build && npm run test:ui",
+    "format": "prettier --write \"frontend/src/**/*.{ts,css,html}\" \"tests/**/*.{ts,mjs}\" \"*.mjs\"",
+    "format:check": "prettier --check \"frontend/src/**/*.{ts,css,html}\" \"tests/**/*.{ts,mjs}\" \"*.mjs\"",
+    "lint": "eslint frontend tests *.mjs",
+    "test:unit": "vitest run tests/unit",
+    "test:e2e": "playwright test tests/browser"
+  },
+  "dependencies": {
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.28",
+    "@angular/platform-browser": "^21.2.0",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.0",
+    "@angular/cli": "^21.2.0",
+    "@angular/compiler-cli": "^21.2.0",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
+    "angular-eslint": "^21.4.0",
+    "eslint": "^9.39.5",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
+  },
+  "type": "module"
+}

@@ -1,0 +1,244 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+.switch {
+  display: flex;
+  padding: 3px;
+  background: #edf2ec;
+  border-radius: 12px;
+}
+.switch button {
+  background: transparent;
+  border: 0;
+  padding: 8px 12px;
+}
+.switch button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #0f33231a;
+  color: #205847;
+}
+@media (max-width: 1100px) {
+  header .badge {
+    display: none;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 720px) {
+  .switch {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .switch button {
+    flex: 1;
+  }
+}
+body {
+  margin: 0;
+  color: #223f37;
+  font:
+    14px 'Segoe UI',
+    sans-serif;
+}
+app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+header,
+.actions,
+.bar,
+.tools,
+nav button,
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  padding: 16px 3%;
+  border-bottom: 1px solid #dfe6df;
+}
+strong,
+h1,
+h2 {
+  font: normal 30px Georgia;
+  margin: 0;
+}
+.badge,
+h2 small {
+  color: #436658;
+  background: #e8f1e9;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font: 500 12px 'Segoe UI';
+}
+.actions {
+  margin-left: auto;
+}
+button,
+input,
+dialog {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #d7dfd9;
+  padding: 11px 16px;
+  border-radius: 10px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:hover {
+  background: #edf4ed;
+  border-color: #78998b;
+}
+.primary,
+.chosen,
+.chosen:hover {
+  background: #205847;
+  color: white;
+}
+main {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+h2 {
+  font-size: 23px;
+  margin: 6px 8px 18px;
+}
+input {
+  margin: 0 6px 16px;
+  background: #fafbf9;
+  min-width: 0;
+}
+i {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  font: 600 13px 'Segoe UI';
+  color: #354e46;
+}
+small,
+footer {
+  display: block;
+  color: #697c74;
+  font: 12px/1.5 'Segoe UI';
+  margin-top: 3px;
+}
+h1,
+.card small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[role='alert'] {
+  color: #923e30;
+}
+@media (max-width: 800px) {
+  header {
+    gap: 5px;
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  strong {
+    font-size: 21px;
+  }
+  .badge,
+  footer {
+    display: none;
+  }
+  .actions {
+    gap: 4px;
+  }
+  button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  main {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  h2 {
+    font-size: 17px;
+    margin: 0;
+  }
+  input {
+    margin: 0;
+    padding: 8px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button.primary:hover {
+  background: #154233;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #739a89;
+  outline-offset: 2px;
+}
+
+.empty-tree,
+.import-review {
+  margin: auto;
+  max-width: 680px;
+  padding: 2rem;
+  line-height: 1.55;
+}
+.import-review {
+  background: #f1f6ef;
+  margin: 1rem auto;
+  overflow: auto;
+  max-height: 55vh;
+  border-radius: 16px;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+.import-review button {
+  margin: 4px;
+}
+.warning-icon {
+  color: #884500;
+  background: #fff0c1;
+  border-radius: 50%;
+  font:
+    bold 15px/22px 'Segoe UI Symbol',
+    sans-serif;
+  min-width: 22px;
+  text-align: center;
+}
+.card .warning-icon {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  border: 1px solid #d5ab45;
+}
+.evidence {
+  background: #fff5da;
+  padding: 14px;
+  border-radius: 10px;
+  color: #684300;
+  overflow-wrap: anywhere;
+}
+.evidence p {
+  margin: 6px 0;
+}
