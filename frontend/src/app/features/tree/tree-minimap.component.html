@@ -1,0 +1,79 @@
+@if (open()) {
+  <svg
+    class="map"
+    [attr.viewBox]="bounds().box"
+    tabindex="0"
+    role="region"
+    aria-label="Mini-carte de l’arbre. Cliquer ou faire glisser le cadre pour se déplacer."
+    (pointerdown)="start($event)"
+    (pointermove)="pan($event)"
+    (pointerup)="stop($event)"
+    (pointercancel)="stop($event)"
+    (lostpointercapture)="stop($event)"
+  >
+    <path
+      [attr.d]="connections()"
+      fill="none"
+      stroke="#79988b"
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+    @for (card of cards(); track $index) {
+      <rect
+        [attr.x]="card.x"
+        [attr.y]="card.y"
+        [attr.width]="card.width"
+        [attr.height]="card.height"
+        rx="22"
+        fill="#699486"
+        stroke="#477869"
+        stroke-width=".65"
+        vector-effect="non-scaling-stroke"
+      />
+    }
+    <circle
+      [attr.cx]="chart().center"
+      [attr.cy]="chart().focusY"
+      [attr.r]="5 * bounds().unit"
+      fill="#bc5626"
+      stroke="white"
+      stroke-width="1.5"
+      vector-effect="non-scaling-stroke"
+    />
+    <rect
+      class="window"
+      [attr.x]="area().x"
+      [attr.y]="area().y"
+      [attr.width]="area().width"
+      [attr.height]="area().height"
+      fill="#26835e"
+      fill-opacity=".12"
+      stroke="#135940"
+      stroke-width="2"
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+}
+<button
+  [attr.aria-expanded]="open()"
+  [title]="open() ? 'Masquer la mini-carte' : 'Afficher la mini-carte'"
+  (click)="open.set(!open())"
+>
+  <svg
+    width="17"
+    height="17"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    @if (open()) {
+      <path d="M5 9l7 7 7-7" />
+    } @else {
+      <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" />
+    }
+  </svg>
+</button>

@@ -13,6 +13,7 @@ import { ProfileComponent } from './features/people/profile.component'
 })
 export class AppComponent {
   readonly journal = signal(false)
+  readonly directoryOpen = signal(true)
   readonly store = inject(FamilyStore)
   constructor() {
     afterNextRender(() => void this.store.restore())

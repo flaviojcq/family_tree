@@ -1,0 +1,53 @@
+:host {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  border: 1px solid #c5d6cd;
+  border-radius: 14px;
+  background: #ffffffed;
+  box-shadow: 0 3px 14px #183e301a;
+}
+.map {
+  display: block;
+  width: 220px;
+  height: 150px;
+  touch-action: none;
+  cursor: crosshair;
+  border-radius: 14px;
+}
+.map:focus-visible {
+  outline: 2px solid #397764;
+}
+.window {
+  cursor: grab;
+}
+.map:active,
+.map:active .window {
+  cursor: grabbing;
+}
+button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #205847;
+}
+.map + button {
+  position: absolute;
+  top: -12px;
+  right: -5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+@media (max-width: 800px), (max-height: 650px) {
+  :host {
+    bottom: 6px;
+    right: 9px;
+  }
+  .map {
+    width: 128px;
+    height: 86px;
+  }
+}

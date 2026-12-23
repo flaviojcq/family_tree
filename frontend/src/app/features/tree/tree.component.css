@@ -26,20 +26,6 @@
 .bar button {
   flex: none;
 }
-.view {
-  overflow: auto;
-  flex: 1;
-  display: grid;
-  place-items: safe center;
-}
-.view > div {
-  overflow: hidden;
-  flex: none;
-}
-.paper {
-  position: relative;
-  transform-origin: top left;
-}
 .card {
   position: absolute;
   transform: translate(-50%, -50%) scale(var(--generation-scale, 1));
@@ -55,9 +41,7 @@
 .card:hover {
   box-shadow: 0 5px 16px #21483721;
 }
-.tools {
-  margin: auto;
-}
+
 .card i {
   margin: 0 auto;
   width: 32px;
@@ -86,23 +70,6 @@
 .chosen {
   border-color: #205847;
   outline: 3px solid #bfd4c7;
-}
-.tools {
-  padding: 4px;
-  background: white;
-  border: 1px solid #d7dfd9;
-  border-radius: 12px;
-  margin: 10px auto 22px;
-  font-size: 13px;
-}
-.tools button {
-  border: 0;
-  font-size: 16px;
-  padding: 7px 12px;
-}
-.tools button:last-child {
-  font-size: 13px;
-  border-left: 1px solid #d7dfd9;
 }
 .modes {
   display: flex;
@@ -139,16 +106,6 @@
   background: #205847;
   color: white;
 }
-.view {
-  cursor: grab;
-  user-select: none;
-  grid-template-columns: 100%;
-  grid-template-rows: 100%;
-  min-height: 0;
-}
-.view:active {
-  cursor: grabbing;
-}
 .card.side {
   padding: 4px 6px;
   border-radius: 11px;
@@ -163,14 +120,14 @@
   max-width: min(230px, 55vw);
 }
 .card,
-.paper svg g,
-.paper svg path {
+svg g,
+svg path {
   transition: opacity 0.15s ease;
 }
-.paper .faded {
+.faded {
   opacity: 0.2;
 }
-.paper svg {
+svg {
   pointer-events: none;
 }
 :host > small {
@@ -181,20 +138,13 @@
   .bar {
     padding-top: 12px;
   }
-  .tools {
-    margin: 4px auto;
-  }
+
   .modes {
     font-size: 11px;
     padding: 6px 3%;
   }
-  .modes button,
-  .tools button,
-  .tools button:last-child {
+  .modes button {
     padding: 7px;
     font-size: 12px;
-  }
-  .tools {
-    gap: 4px;
   }
 }

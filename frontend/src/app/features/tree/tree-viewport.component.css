@@ -1,0 +1,62 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.view:focus-visible {
+  outline: 2px solid #739a89;
+  outline-offset: -2px;
+}
+.view:active {
+  cursor: grabbing;
+}
+.plane,
+.paper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+}
+.tools {
+  padding: 4px;
+  background: white;
+  border: 1px solid #d7dfd9;
+  border-radius: 12px;
+  margin: 10px auto 22px;
+  font-size: 13px;
+}
+.tools button {
+  border: 0;
+  font-size: 16px;
+  padding: 7px 12px;
+}
+.tools button:last-child {
+  font-size: 13px;
+  border-left: 1px solid #d7dfd9;
+}
+
+@media (max-width: 800px) {
+  .tools {
+    margin: 4px auto;
+    gap: 4px;
+  }
+  .tools button,
+  .tools button:last-child {
+    padding: 7px;
+    font-size: 12px;
+  }
+}

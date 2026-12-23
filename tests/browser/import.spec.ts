@@ -112,3 +112,64 @@ test("filtre à zéro et survol limité au trajet d'un seul enfant", async ({ pa
   await filter.hover()
   await expect(line).toHaveCount(0)
 })
+
+test('les conjoints restent visibles sur huit générations de descendants', async ({ page }) => {
+  await page.goto(pathToFileURL('dist/Racines.html').href)
+  const records = Array.from(
+    { length: 17 },
+    (_, i) => '0 @I' + i + '@ INDI\n1 NAME Personne /Nom' + i + '/',
+  )
+  for (let i = 0; i < 8; i++)
+    records.push(
+      '0 @F' +
+        i +
+        '@ FAM\n1 HUSB @I' +
+        i +
+        '@\n1 WIFE @I' +
+        (9 + i) +
+        '@\n1 CHIL @I' +
+        (i + 1) +
+        '@',
+    )
+  await page.locator('header input[type=file]').setInputFiles({
+    name: 'test.ged',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(records.join('\n') + '\n0 TRLR'),
+  })
+  await page.locator('.apply').click()
+  await page.getByText('Avec cousins', { exact: true }).click()
+  await expect(page.locator('.card')).toHaveCount(17)
+  await expect(page.locator('.card').filter({ hasText: /Nom16/i })).toBeVisible()
+})
+
+for (const width of [1280, 390]) {
+  test('replier et rouvrir les personnes à ' + width + ' px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 })
+    await page.goto(pathToFileURL('dist/Racines.html').href)
+    await page.locator('header input[type=file]').setInputFiles('tests/fixtures/family.json')
+    await page.locator('.apply').click()
+    const toggle = page.locator('.directory-toggle')
+    const search = page.getByRole('searchbox')
+    await search.fill('a')
+    const paper = page.locator('.paper')
+    const transform = () => paper.evaluate((el) => getComputedStyle(el).transform)
+    const before = await transform()
+    await page.locator('.tools button').nth(1).click()
+    await expect(paper).not.toHaveCSS('transform', before)
+    const zoom = await transform()
+    const tree = page.locator('section[familyTree]')
+    const dimension = width > 800 ? 'width' : 'height'
+    const initial = (await tree.boundingBox())![dimension]
+    await expect(toggle).toHaveAccessibleName('Masquer les personnes')
+    await expect(toggle.locator('svg')).toHaveCSS('transform', 'none')
+    await toggle.click()
+    await expect(search).toBeHidden()
+    await expect(toggle).toHaveAccessibleName('Afficher les personnes')
+    await expect(toggle.locator('svg')).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)')
+    expect((await tree.boundingBox())![dimension]).toBeGreaterThan(initial)
+    await expect(paper).toHaveCSS('transform', zoom)
+    await toggle.click()
+    await expect(search).toHaveValue('a')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  })
+}

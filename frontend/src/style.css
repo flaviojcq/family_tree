@@ -105,10 +105,44 @@ button:hover {
   color: white;
 }
 main {
+  position: relative;
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   flex: 1;
   min-height: 0;
+}
+.directory-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 288px;
+  min-height: 0;
+}
+.directory-toggle {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: -17px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: #205847;
+  box-shadow: 0 2px 8px #183e3026;
+}
+.directory-panel.collapsed {
+  position: static;
+  width: 0;
+}
+.collapsed .directory-toggle {
+  left: 6px;
+  right: auto;
+}
+.collapsed .directory-toggle svg {
+  transform: rotate(180deg);
 }
 h2 {
   font-size: 23px;
@@ -169,6 +203,15 @@ h1,
   main {
     grid-template-columns: 100%;
     grid-template-rows: auto minmax(0, 1fr);
+  }
+  .directory-panel {
+    width: 100%;
+  }
+  .directory-panel:not(.collapsed) {
+    padding-right: 42px;
+  }
+  .directory-toggle {
+    right: 6px;
   }
   h2 {
     font-size: 17px;

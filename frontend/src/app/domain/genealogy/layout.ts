@@ -10,16 +10,18 @@ interface LayoutInput {
   direct: Set<string>
   depth: Map<string, number>
   below: number
+  partners: Map<string, Person[]>
   descendants: Set<string>
 }
-function prepareBlocks({ rows, root, direct, depth, below, descendants }: LayoutInput) {
+function prepareBlocks({ rows, root, direct, depth, below, descendants, partners }: LayoutInput) {
   const people = new Map(rows.flat().map((p) => [p.id, p]))
   const blocks: Block[][] = rows.map(() => [])
   const assigned = new Set<string>()
 
   const highest = rows.length - 1
   const scale = (row: number) => cardScale(row - below)
-  const full = (p: Person) => direct.has(p.id) || descendants.has(p.id)
+  const partnerIds = new Set([...partners.values()].flat().map((p) => p.id))
+  const full = (p: Person) => direct.has(p.id) || descendants.has(p.id) || partnerIds.has(p.id)
   function plant(members: Person[], level: number): Block {
     const block = {
       members,
@@ -51,11 +53,16 @@ function prepareBlocks({ rows, root, direct, depth, below, descendants }: Layout
   }
 
   reserveBranches(rows, base, above, scale)
+  // Keep the focus ancestry anchored before widening its block.
+  const companions = partners.get(root.id) ?? []
+  base.members.push(...companions)
+  base.width += companions.length * pairGap
+  for (const p of companions) assigned.add(p.id)
   return { blocks, assigned, plant, base, above, scale, full }
 }
 type Pedigree = ReturnType<typeof prepareBlocks>
 function createRowOrder(
-  { root, direct, rows }: LayoutInput,
+  { root, direct, rows, partners }: LayoutInput,
   { blocks, above, assigned, plant }: Pedigree,
   position: Map<string, number>,
   parentCenter: (p: Person) => number,
@@ -82,7 +89,7 @@ function createRowOrder(
     const line = blocks[d]
     for (const person of rows[d]) {
       if (assigned.has(person.id)) continue
-      plant([person], d).x = parentCenter(person)
+      plant([person, ...(partners.get(person.id) ?? [])], d).x = parentCenter(person)
       if (split) {
         const inherited = person.parents.filter((id) => sides.has(id)).map((id) => sides.get(id)!)
         sides.set(

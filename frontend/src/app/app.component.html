@@ -84,7 +84,31 @@
 }
 @if (store.ready()) {
   <main>
-    <aside peopleDirectory (showPerson)="profile.open($event)"></aside>
+    <div class="directory-panel" [class.collapsed]="!directoryOpen()">
+      <button
+        class="directory-toggle"
+        aria-controls="people-directory"
+        [attr.aria-expanded]="directoryOpen()"
+        [title]="directoryOpen() ? 'Masquer les personnes' : 'Afficher les personnes'"
+        (click)="directoryOpen.set(!directoryOpen())"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M15 5l-7 7 7 7"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <aside
+        id="people-directory"
+        peopleDirectory
+        [hidden]="!directoryOpen()"
+        (showPerson)="profile.open($event)"
+      ></aside>
+    </div>
     <section familyTree #tree [hidden]="journal()" (showPerson)="profile.open($event)"></section>
     @if (journal()) {
       <family-journal (showPerson)="profile.open($event)" />

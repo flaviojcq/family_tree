@@ -152,15 +152,19 @@ export function familyLinks(nodes: Card[], root: Person) {
 
     return drawFamily({ parents, kids }, bars[i], splits[i], color, nodes, router)
   })
-  for (const partner of partners) {
-    if (
-      links.some(
-        (link) => link.parents.includes(root.id) && link.parents.includes(partner.person.id),
-      )
-    )
-      continue
-
-    links.push(joinPartners(nodes, byId.get(root.id)!, partner))
+  const paired = new Set<string>()
+  const key = (a: string, b: string) => JSON.stringify([a, b].sort())
+  for (const link of links)
+    for (const a of link.parents) for (const b of link.parents) paired.add(key(a, b))
+  for (const node of nodes) {
+    if (node.y < rootY || node.side || (node.y === rootY && node.person.id !== root.id)) continue
+    for (const id of node.person.partners) {
+      const partner = byId.get(id)
+      const pair = key(node.person.id, id)
+      if (!partner || partner.y !== node.y || paired.has(pair)) continue
+      paired.add(pair)
+      links.push(joinPartners(nodes, node, partner))
+    }
   }
   return links
 }

@@ -1,0 +1,40 @@
+<div class="stage">
+  <div
+    class="view"
+    #view
+    tabindex="0"
+    role="region"
+    aria-label="Arbre familial, déplacement avec les flèches du clavier"
+    (pointerdown)="start($event)"
+    (pointermove)="pan($event)"
+    (pointerup)="stop($event)"
+    (pointercancel)="stop($event)"
+    (pointerleave)="stop($event)"
+    (wheel)="wheel($event)"
+    (keydown)="key($event)"
+  >
+    <div class="plane" [style.transform]="translation()">
+      <div
+        class="paper"
+        [style.width.px]="chart().width"
+        [style.height.px]="chart().height"
+        [style.transform]="'scale(' + camera().zoom + ')'"
+      >
+        <ng-content />
+      </div>
+    </div>
+  </div>
+  <tree-minimap
+    [chart]="chart()"
+    [links]="links()"
+    [area]="area()"
+    (navigate)="move($event)"
+    (keydown)="key($event)"
+  />
+</div>
+<div class="tools">
+  <button aria-label="Réduire" (click)="scale(1 / 1.3)">−</button>
+  {{ camera().zoom < 0.01 ? '&lt; 1' : (camera().zoom * 100).toFixed(0) }} %
+  <button aria-label="Agrandir" (click)="scale(1.3)">+</button>
+  <button (click)="fit()">Tout voir</button><button (click)="center()">Recentrer</button>
+</div>

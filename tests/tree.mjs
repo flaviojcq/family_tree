@@ -410,3 +410,52 @@ test("les cousins restent du côté de leur parent quand la branche opposée s'a
     }
   }
 })
+
+test('huit générations avec conjoints, autres unions et sans extension aux beaux-parents', () => {
+  const people = [person(0)]
+  for (let i = 0; i < 8; i++) {
+    people.push(person(100 + i, 200), person(i + 1, i, 100 + i))
+  }
+  people.push(person(200), person(201, 100), person(202), person(203), person(204, 3, 203))
+  people[people.findIndex((p) => p.id === '8')].partners = ['202']
+  const { nodes, below } = ancestry(people, people[0], true)
+  const byId = new Map(nodes.map((n) => [n.person.id, n]))
+  assert.equal(below, 8)
+  assert.equal(nodes.length, 20)
+  assert.ok(!byId.has('200') && !byId.has('201'))
+  const links = familyLinks(nodes, people[0])
+  for (let i = 0; i < 8; i++) {
+    const parent = byId.get(String(i))
+    const partner = byId.get(String(100 + i))
+    assert.equal(parent.y, partner.y)
+    assert.equal(Math.abs(parent.x - partner.x), 202)
+    const link = links.find((l) => l.arms.some((a) => a.id === String(i + 1)))
+    assert.deepEqual(link.parents, [String(i), String(100 + i)])
+  }
+  assert.ok(links.some((l) => l.parents.includes('202') && !l.arms.length))
+  assert.ok(links.some((l) => l.parents.includes('203') && l.arms[0].id === '204'))
+})
+
+test('GEDCOM avec ancêtres communs et parents de générations décalées', () => {
+  const records = [1, 2, 3, 4, 5].map((id) => '0 @I' + id + '@ INDI\n1 NAME Personne ' + id)
+  const data = parse(
+    [
+      ...records,
+      '0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n1 CHIL @I3@',
+      '0 @F2@ FAM\n1 WIFE @I3@\n1 CHIL @I4@',
+      '0 @F3@ FAM\n1 HUSB @I2@\n1 WIFE @I4@\n1 CHIL @I5@',
+      '0 TRLR',
+    ].join('\n'),
+  )
+  for (const [root, wide] of [
+    [data[0], true],
+    [data[1], true],
+    [data[4], false],
+  ]) {
+    const chart = ancestry(data, root, wide)
+    assert.equal(chart.nodes.length, 5)
+    assert.equal(new Set(chart.nodes.map((n) => n.person.id)).size, 5)
+    assert.equal(edgeCount(chart, root), 5)
+    assert.equal(chart.cycle, false)
+  }
+})

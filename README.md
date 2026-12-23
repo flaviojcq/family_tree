@@ -118,6 +118,8 @@ Pour arrêter Racines, termine tes modifications, vérifie que l’enregistremen
 
 - **Trouver une personne** — saisis un nom, une année ou un lieu dans l’annuaire. Clique sur la personne pour ouvrir sa fiche. Choisis **Voir son arbre** pour changer de point de départ.
 - **Lire l’arbre** — passe de **Proches** à **Ancêtres** ou **Avec cousins**. Ajuste le nombre de générations. Survole une carte pour suivre sa lignée. Utilise **Recentrer** si tu perds ta position.
+- **Se déplacer** - fais glisser l’arbre à la souris ou au doigt. La molette zoome à l’endroit du pointeur. Tu peux aussi utiliser les boutons + et − ou les flèches du clavier après avoir cliqué sur le fond.
+- **Se repérer** - la mini-carte en bas à droite montre les branches affichées. Le point orange indique la personne de départ et le cadre vert délimite la zone visible. Clique sur la carte pour rejoindre une branche ou fais glisser le cadre. Le chevron masque la carte. **Tout voir** ajuste le zoom à l’ensemble de la vue et **Recentrer** revient à la personne de départ à 100 %.
 - **Raconter un événement** — ouvre une fiche, clique sur **Ajouter un événement**, puis renseigne les informations connues. Ajoute les autres personnes concernées pour partager le récit entre leurs fiches.
 - **Joindre un document** — sélectionne un PDF ou une image JPEG, PNG ou WebP, jusqu’à 10 Mo par fichier. Conserve les originaux séparément.
 - **Vérifier une divergence** — sous la recherche, clique sur **À vérifier**. Un compteur à zéro indique qu’aucune divergence suivie par l’application n’a été détectée. Une fiche signalée présente les valeurs à comparer.
