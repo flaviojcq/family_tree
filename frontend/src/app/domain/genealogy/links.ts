@@ -157,7 +157,7 @@ export function familyLinks(nodes: Card[], root: Person) {
   for (const link of links)
     for (const a of link.parents) for (const b of link.parents) paired.add(key(a, b))
   for (const node of nodes) {
-    if (node.y < rootY || node.side || (node.y === rootY && node.person.id !== root.id)) continue
+    if (!node.side && node.y <= rootY && node.person.id !== root.id) continue
     for (const id of node.person.partners) {
       const partner = byId.get(id)
       const pair = key(node.person.id, id)

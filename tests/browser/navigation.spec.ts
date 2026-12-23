@@ -84,3 +84,55 @@ test('vue globale et navigation sur 714 fiches fictives', async ({ page }) => {
   await page.locator('.view').press('ArrowRight')
   await expect.poll(async () => Number(await frame.getAttribute('x'))).toBeCloseTo(x + 80, 0)
 })
+
+test('la barre flotte sur la vue sans recouvrir la mini-carte ni le cadrage global', async ({
+  page,
+}) => {
+  for (const width of [1280, 980, 390]) {
+    await page.setViewportSize({ width, height: 820 })
+    await page.getByRole('button', { name: 'Tout voir', exact: true }).click()
+    const tools = (await page.locator('.tools').boundingBox())!
+    const map = (await page.locator('tree-minimap').boundingBox())!
+    const view = (await page.locator('.view').boundingBox())!
+    expect(tools.y + tools.height).toBeLessThan(view.y + view.height)
+    expect(map.x >= tools.x + tools.width || map.y + map.height <= tools.y).toBe(true)
+    await expect
+      .poll(async () => {
+        const paper = (await page.locator('.paper').boundingBox())!
+        return paper.y + paper.height
+      })
+      .toBeLessThan(tools.y)
+  }
+})
+
+for (const width of [1280, 390]) {
+  test('commandes flottantes et filtres à ' + width + ' px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 })
+    await page.getByText('Avec cousins', { exact: true }).click()
+    const summary = page.locator('.filters summary')
+    const panel = page.locator('.filters .panel')
+    const levels = panel.locator('select').first()
+    await summary.click()
+    await levels.selectOption('1')
+    await panel.locator('select').last().selectOption('2')
+    await expect(summary.locator('b')).toHaveText('2')
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(summary).toBeFocused()
+    await summary.click()
+    await expect(levels).toHaveValue('1')
+    await page.getByText('Réinitialiser les filtres').click()
+    await expect(levels).toHaveValue('0')
+    await expect(summary.locator('b')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Tout voir', exact: true }).click()
+    await expect(panel).toBeHidden()
+    const top = (await page.locator('.top-controls').boundingBox())!
+    const view = (await page.locator('.view').boundingBox())!
+    expect(top.y).toBe(view.y)
+    await expect
+      .poll(async () => (await page.locator('.paper').boundingBox())!.y)
+      .toBeGreaterThan(top.y + top.height)
+    await page.getByRole('button', { name: 'Voir la fiche', exact: true }).click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+  })
+}

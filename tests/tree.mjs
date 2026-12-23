@@ -42,7 +42,7 @@ const person = (id, ...parents) => ({
   place: '',
   death: '',
 })
-test('fratrie, oncle, cousin et enfant du cousin sans les autres familles', () => {
+test('fratrie, oncle, cousin, autre parent et enfant du cousin', () => {
   const data = [
     person(1, 2, 3),
     person(2, 4, 5),
@@ -60,7 +60,7 @@ test('fratrie, oncle, cousin et enfant du cousin sans les autres familles', () =
       .nodes.map((n) => Number(n.person.id))
       .sort((a, b) => a - b)
   assert.deepEqual(ids(false), [1, 2, 3, 4, 5])
-  assert.deepEqual(ids(true), [1, 2, 3, 4, 5, 6, 7, 8, 10])
+  assert.deepEqual(ids(true), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 })
 test('ancêtre commun sur deux générations, sans doublons', () => {
   const data = [person(1, 2, 3), person(2, 4), person(3, 5), person(4), person(5, 4)]
@@ -458,4 +458,66 @@ test('GEDCOM avec ancêtres communs et parents de générations décalées', () 
     assert.equal(edgeCount(chart, root), 5)
     assert.equal(chart.cycle, false)
   }
+})
+
+test('cinq générations avec les conjoints de l’oncle et de ses enfants', () => {
+  const people = [
+    person(1, 2),
+    person(2, 3),
+    person(3, 4),
+    person(4, 5),
+    person(5, 6),
+    person(6),
+    { ...person(7, 3), partners: ['8'] },
+    person(8, 20),
+    person(9, 7, 8),
+    person(10, 7, 8),
+    { ...person(11, 7, 8), partners: ['14'] },
+    person(12, 9, 13),
+    person(13),
+    person(14),
+    person(15, 10, 16),
+    person(16),
+    person(20),
+    person(21, 8),
+  ]
+  const { nodes } = ancestry(people, people[0], true, 5)
+  const byId = new Map(nodes.map((n) => [n.person.id, n]))
+  assert.equal(byId.size, nodes.length)
+  assert.ok(!byId.has('20') && !byId.has('21'))
+  const links = familyLinks(nodes, people[0])
+  for (const [a, b, count] of [
+    ['7', '8', 3],
+    ['9', '13', 1],
+    ['10', '16', 1],
+    ['11', '14', 0],
+  ]) {
+    const left = byId.get(a),
+      right = byId.get(b)
+    assert.ok(left.side && right.side)
+    assert.equal(left.y, right.y)
+    assert.ok(right.x - left.x >= 148 * cardScale(left.level))
+    const unions = links.filter((link) => link.parents.includes(a) && link.parents.includes(b))
+    assert.equal(unions.length, 1)
+    assert.equal(unions[0].arms.length, count)
+  }
+  assert.equal(
+    ancestry(people, people[0], true, 5, 1).nodes.some((n) => n.person.id === '8'),
+    false,
+  )
+})
+
+test('deux cousins de générations différentes restent reliés à leur enfant', () => {
+  const people = [
+    person(1, 2),
+    person(2, 3),
+    person(3),
+    person(4, 3),
+    person(5, 3),
+    person(6, 5),
+    person(7, 4, 6),
+  ]
+  const { nodes } = ancestry(people, people[0], true, 5)
+  const link = familyLinks(nodes, people[0]).find((l) => l.arms.some((a) => a.id === '7'))
+  assert.deepEqual(link.parents.sort(), ['4', '6'])
 })

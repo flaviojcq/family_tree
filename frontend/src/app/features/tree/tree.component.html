@@ -1,74 +1,128 @@
-<div class="bar">
-  <div>
-    <small>ARBRE FAMILIAL</small>
-    <h1>{{ focus().name }}</h1>
-  </div>
-  <button (click)="inspect(focus())">Voir la fiche ↗</button>
-</div>
-<div class="modes">
-  <div role="group" aria-label="Vue de l’arbre">
-    <button [attr.aria-pressed]="mode() === 'family'" (click)="mode.set('family')">Proches</button>
-    <button [attr.aria-pressed]="mode() === 'ancestors'" (click)="mode.set('ancestors')">
-      Ancêtres
-    </button>
-    <button [attr.aria-pressed]="mode() === 'cousins'" (click)="mode.set('cousins')">
-      Avec cousins
-    </button>
-  </div>
-  @if (mode() !== 'family') {
-    <label
-      >Générations
-      <select #levels [disabled]="!chart().available" (change)="limit.set(+levels.value)">
-        <option value="0" [selected]="!limit()">Toutes</option>
-        @for (level of generations(); track level) {
-          <option [value]="level" [selected]="level === limit()">
-            {{ level
-            }}{{
-              level === 1
-                ? ' · Parents'
-                : level === 2
-                  ? ' · Grands-parents'
-                  : level === 3
-                    ? ' · Arrière-grands-parents'
-                    : ''
-            }}
-          </option>
-        }
-        @if (limit() > chart().available) {
-          <option [value]="limit()" [selected]="true">{{ limit() }} max.</option>
-        }
-      </select></label
-    >
-    @if (mode() === 'cousins') {
-      <label
-        >Branches latérales
-        <select #scope (change)="cousinDepth.set(+scope.value)" [value]="cousinDepth()">
-          <option value="0">Toutes</option>
-          <option value="2">Depuis les grands-parents</option>
-          <option value="3">Depuis les arrière-grands-parents</option>
-          <option value="4">Depuis les arrière-arrière-grands-parents</option>
-        </select>
-      </label>
-    }
-    <span
-      >{{ chart().nodes.length }} sur {{ people().length }} ·
-      @if (chart().highest) {
-        {{ chart().highest }} génération{{ chart().highest > 1 ? 's' : '' }} au-dessus
-      } @else {
-        Aucun parent connu
-      }
-      @if (chart().below) {
-        · {{ chart().below }} génération{{ chart().below > 1 ? 's' : '' }} en dessous
-      }
-    </span>
-  }
-</div>
-@if (chart().cycle) {
-  <small role="alert"
-    >Boucle détectée dans les liens de parenté. Vérifie les fiches concernées.</small
-  >
-}
 <tree-viewport [chart]="chart()" [links]="links()">
+  <div treeControls>
+    <div class="bar floating">
+      <div>
+        <small
+          >Arbre familial <span>{{ chart().nodes.length }} sur {{ people().length }}</span></small
+        >
+        <h1 [title]="focus().name">{{ focus().name }}</h1>
+      </div>
+      <button aria-label="Voir la fiche" title="Voir la fiche" (click)="inspect(focus())">
+        <span>Voir la fiche</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 15 15 5M5 5h10v10" />
+        </svg>
+      </button>
+    </div>
+    <div class="modes">
+      <div class="switcher floating" role="group" aria-label="Vue de l’arbre">
+        <button [attr.aria-pressed]="mode() === 'family'" (click)="mode.set('family')">
+          Proches
+        </button>
+        <button [attr.aria-pressed]="mode() === 'ancestors'" (click)="mode.set('ancestors')">
+          Ancêtres
+        </button>
+        <button [attr.aria-pressed]="mode() === 'cousins'" (click)="mode.set('cousins')">
+          Avec cousins
+        </button>
+      </div>
+      @if (mode() !== 'family') {
+        <details class="filters" #filters (keydown.escape)="closeFilters(filters)">
+          <summary class="floating" title="Filtres de l’arbre" aria-label="Filtres de l’arbre">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 6h3m4 0h9M2 14h9m4 0h3" />
+              <circle cx="7" cy="6" r="2" />
+              <circle cx="13" cy="14" r="2" />
+            </svg>
+            <span>Filtres</span>
+            @if (activeFilters()) {
+              <b>{{ activeFilters() }}</b>
+            }
+          </summary>
+          <div class="panel floating">
+            <div class="heading">
+              Filtres
+              <button (click)="closeFilters(filters)" aria-label="Fermer les filtres">×</button>
+            </div>
+            <label
+              >Générations
+              <select #levels [disabled]="!chart().available" (change)="limit.set(+levels.value)">
+                <option value="0" [selected]="!limit()">Toutes</option>
+                @for (level of generations(); track level) {
+                  <option [value]="level" [selected]="level === limit()">
+                    {{ level
+                    }}{{
+                      level === 1
+                        ? ' · Parents'
+                        : level === 2
+                          ? ' · Grands-parents'
+                          : level === 3
+                            ? ' · Arrière-grands-parents'
+                            : ''
+                    }}
+                  </option>
+                }
+                @if (limit() > chart().available) {
+                  <option [value]="limit()" [selected]="true">{{ limit() }} max.</option>
+                }
+              </select></label
+            >
+            @if (mode() === 'cousins') {
+              <label
+                >Branches latérales
+                <select #scope (change)="cousinDepth.set(+scope.value)" [value]="cousinDepth()">
+                  <option value="0">Toutes</option>
+                  <option value="2">Depuis les grands-parents</option>
+                  <option value="3">Depuis les arrière-grands-parents</option>
+                  <option value="4">Depuis les arrière-arrière-grands-parents</option>
+                </select>
+              </label>
+            }
+
+            <div class="stats">
+              @if (chart().highest) {
+                {{ chart().highest }} génération{{ chart().highest > 1 ? 's' : '' }} au-dessus
+              } @else {
+                Aucun parent connu
+              }
+              @if (chart().below) {
+                · {{ chart().below }} génération{{ chart().below > 1 ? 's' : '' }} en dessous
+              }
+            </div>
+            @if (activeFilters()) {
+              <button class="reset" (click)="limit.set(0); cousinDepth.set(0)">
+                Réinitialiser les filtres
+              </button>
+            }
+          </div>
+        </details>
+      }
+    </div>
+    @if (chart().cycle) {
+      <small class="floating" role="alert"
+        >Boucle détectée dans les liens de parenté. Vérifie les fiches concernées.</small
+      >
+    }
+  </div>
   <svg
     [attr.width]="chart().width"
     [attr.height]="chart().height"

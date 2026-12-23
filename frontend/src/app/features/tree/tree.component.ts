@@ -1,4 +1,13 @@
-import { Component, ChangeDetectionStrategy, computed, inject, signal, output } from '@angular/core'
+import {
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  inject,
+  signal,
+  output,
+  viewChild,
+} from '@angular/core'
+import type { ElementRef } from '@angular/core'
 import { closeFamily } from '../../domain/genealogy/close-family'
 import { familyLinks, lineagePath } from '../../domain/genealogy/links'
 import {
@@ -15,6 +24,10 @@ import { FamilyStore } from '../../application/family.store'
 import { TreeViewportComponent } from './tree-viewport.component'
 @Component({
   imports: [TreeViewportComponent],
+  host: {
+    '(document:pointerdown)': 'dismissFilters($event)',
+    '(document:focusin)': 'dismissFilters($event)',
+  },
   selector: 'section[familyTree]',
   styleUrl: './tree.component.css',
   templateUrl: './tree.component.html',
@@ -75,6 +88,18 @@ export class TreeComponent {
   mode = signal<'family' | 'ancestors' | 'cousins'>('family')
   limit = signal(0)
   cousinDepth = signal(0)
+  readonly activeFilters = computed(
+    () => Number(!!this.limit()) + Number(this.mode() === 'cousins' && !!this.cousinDepth()),
+  )
+  private readonly filters = viewChild<ElementRef<HTMLDetailsElement>>('filters')
+  dismissFilters(event: Event) {
+    const panel = this.filters()?.nativeElement
+    if (panel?.open && !panel.contains(event.target as Node)) panel.open = false
+  }
+  closeFilters(panel: HTMLDetailsElement) {
+    panel.open = false
+    panel.querySelector('summary')?.focus()
+  }
   generations = computed(() => Array.from({ length: this.chart().available }, (_, i) => i + 1))
   years = years
   names = computed(() => new Map(this.people().map((p) => [p.id, nameParts(p)])))

@@ -26,6 +26,14 @@ export class TreeViewportComponent {
   readonly chart = input.required<TreeChart>()
   readonly links = input.required<{ outline: string }[]>()
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view')
+  private readonly tools = viewChild.required<ElementRef<HTMLElement>>('tools')
+  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top')
+  private readonly topInset = signal(0)
+  private readonly inset = signal(0)
+  private readonly usable = computed(() => ({
+    ...this.size(),
+    height: Math.max(1, this.size().height - this.inset() - this.topInset()),
+  }))
   private readonly destroy = inject(DestroyRef)
   private readonly size = signal({ width: 1, height: 1 })
   private readonly mode = linkedSignal<'auto' | 'fit' | Camera>(() => {
@@ -36,12 +44,17 @@ export class TreeViewportComponent {
     const state = this.mode()
     if (typeof state !== 'string') return state
     const chart = this.chart()
-    const ratio = fitRatio(chart, this.size())
-    if (state === 'fit') return { x: chart.width / 2, y: chart.height / 2, zoom: ratio }
+    const ratio = fitRatio(chart, this.usable())
+    const offset = (this.inset() - this.topInset()) / 2
+    if (state === 'fit')
+      return { x: chart.width / 2, y: chart.height / 2 + offset / ratio, zoom: ratio }
     const zoom = Math.max(0.65, ratio)
     return {
       x: chart.width * zoom <= this.size().width ? chart.width / 2 : chart.center,
-      y: chart.height * zoom <= this.size().height ? chart.height / 2 : chart.focusY,
+      y:
+        chart.height * zoom <= this.usable().height
+          ? chart.height / 2 + offset / zoom
+          : chart.focusY + offset / zoom,
       zoom,
     }
   })
@@ -55,11 +68,17 @@ export class TreeViewportComponent {
   constructor() {
     afterNextRender(() => {
       const view = this.view().nativeElement
+      const tools = this.tools().nativeElement
+      const top = this.top().nativeElement
       const observer = new ResizeObserver(() => {
-        if (view.clientWidth && view.clientHeight)
-          this.size.set({ width: view.clientWidth, height: view.clientHeight })
+        if (!view.clientWidth || !view.clientHeight) return
+        this.size.set({ width: view.clientWidth, height: view.clientHeight })
+        this.topInset.set(top.offsetHeight)
+        this.inset.set(view.clientHeight - tools.offsetTop)
       })
       observer.observe(view)
+      observer.observe(top)
+      observer.observe(tools)
       this.destroy.onDestroy(() => observer.disconnect())
     })
   }
@@ -73,7 +92,7 @@ export class TreeViewportComponent {
     this.mode.set({ ...point, zoom: this.camera().zoom })
   }
   scale(factor: number, offset: Point = { x: 0, y: 0 }) {
-    const ratio = fitRatio(this.chart(), this.size())
+    const ratio = fitRatio(this.chart(), this.usable())
     const zoom = Math.min(2, Math.max(Math.min(0.25, ratio), this.camera().zoom * factor))
     this.mode.set(zoomAt(this.camera(), zoom, offset))
   }

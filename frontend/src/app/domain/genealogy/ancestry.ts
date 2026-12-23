@@ -60,39 +60,50 @@ function ancestorDepths(root: Person, index: Map<string, Person>, limit: number)
 
   return { depth, available, visited, cycle }
 }
-function descendantOrder(
-  root: Person,
+function collectRelatives(
+  sources: Person[],
   children: Map<string, Person[]>,
-  depth: Map<string, number>,
+  excluded: Set<string>,
 ) {
-  // A child reached through two branches must sit below both parents.
-  const seen = new Set(depth.keys())
-  const order: Person[] = []
-  function visit(parent: Person) {
+  const relatives: Person[] = []
+  const queue = [...sources]
+  for (const parent of queue) {
     for (const child of children.get(parent.id) ?? []) {
-      if (seen.has(child.id)) continue
-      seen.add(child.id)
-      visit(child)
-      order.push(child)
+      if (excluded.has(child.id)) continue
+      excluded.add(child.id)
+      relatives.push(child)
+      queue.push(child)
     }
   }
-  visit(root)
-  return order.reverse()
+  return relatives
 }
 
-function placeDescendants(order: Person[], depth: Map<string, number>, younger: Person[][]) {
-  // A co-parent may also belong to a deeper collateral branch.
-  for (const child of order) {
-    const level = Math.min(...child.parents.map((id) => depth.get(id) ?? 0)) - 1
-    depth.set(child.id, level)
-    const row = (younger[-level - 1] ??= [])
-    row.push(child)
+// When cousins share an ancestor through different paths, their children
+// must be placed below both parents, even across different generations.
+function placeRelatives(
+  relatives: Person[],
+  depth: Map<string, number>,
+  rows: Person[][],
+  younger: Person[][],
+) {
+  const pending = new Map(relatives.map((p) => [p.id, p]))
+  function place(person: Person) {
+    if (!pending.delete(person.id)) return
+    for (const id of person.parents) {
+      const parent = pending.get(id)
+      if (parent) place(parent)
+    }
+    const levels = person.parents.filter((id) => depth.has(id)).map((id) => depth.get(id)!)
+    const level = (levels.length ? Math.min(...levels) : 0) - 1
+    depth.set(person.id, level)
+    const row = level >= 0 ? rows[level] : (younger[-level - 1] ??= [])
+    row.push(person)
   }
+  relatives.forEach(place)
 }
 
 function includePartners(
-  root: Person,
-  descendants: Set<string>,
+  members: Person[],
   index: Map<string, Person>,
   children: Map<string, Person[]>,
   depth: Map<string, number>,
@@ -101,11 +112,13 @@ function includePartners(
 ) {
   // Add partners last so their other relatives do not expand the tree.
   const partners = new Map<string, Person[]>()
-  for (const id of [root.id, ...descendants]) {
-    const coParents = (children.get(id) ?? []).flatMap((child) => child.parents)
+  for (const { id, partners: unions } of members) {
+    const coParents = (children.get(id) ?? [])
+      .filter((child) => depth.has(child.id))
+      .flatMap((child) => child.parents)
     const level = depth.get(id)!
     const added: Person[] = []
-    for (const other of [...index.get(id)!.partners, ...coParents]) {
+    for (const other of [...unions, ...coParents]) {
       if (depth.has(other)) continue
       depth.set(other, level)
       added.push(index.get(other)!)
@@ -133,40 +146,22 @@ export function ancestry(
   for (const [id, d] of depth) rows[d].push(index.get(id)!)
 
   const younger: Person[][] = []
-  const order = wide ? descendantOrder(root, children, depth) : []
+  const order = wide ? collectRelatives([root], children, new Set(visited)) : []
   const descendants = new Set(order.map((p) => p.id))
-  // The lateral limit controls how far up to start each branch.
-  if (wide) {
-    const from = cousinDepth ? Math.min(highest, cousinDepth) : highest
-    for (let d = from; d > 0; d--) {
-      for (const p of rows[d]) {
-        for (const child of children.get(p.id) ?? []) {
-          if (depth.has(child.id) || descendants.has(child.id)) continue
-          depth.set(child.id, d - 1)
-          rows[d - 1].push(child)
-        }
-      }
-    }
-    // Continue the lateral branches independently of the direct line.
-    let row = rows[0].filter((p) => p.id !== root.id)
-    for (let i = 0; row.length; i++) {
-      const next: Person[] = []
-      for (const parent of row) {
-        for (const child of children.get(parent.id) ?? []) {
-          if (depth.has(child.id) || descendants.has(child.id)) continue
-          depth.set(child.id, -i - 1)
-          next.push(child)
-        }
-      }
-      if (next.length) (younger[i] ??= []).push(...next)
-      row = next
-    }
-  }
-  placeDescendants(order, depth, younger)
+  const from = cousinDepth ? Math.min(highest, cousinDepth) : highest
+  const collateral = wide
+    ? collectRelatives(
+        rows.slice(1, from + 1).flat(),
+        children,
+        new Set([...visited, ...descendants]),
+      )
+    : []
+  placeRelatives([...collateral, ...order], depth, rows, younger)
   const below = younger.length
   const chartRows = [...younger.reverse(), ...rows]
+  // Give direct descendants priority when a partner belongs to several branches.
   const partners = wide
-    ? includePartners(root, descendants, index, children, depth, chartRows, below)
+    ? includePartners([root, ...order, ...collateral], index, children, depth, chartRows, below)
     : new Map<string, Person[]>()
   return {
     ...positionRows({

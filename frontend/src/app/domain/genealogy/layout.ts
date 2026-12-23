@@ -20,15 +20,19 @@ function prepareBlocks({ rows, root, direct, depth, below, descendants, partners
 
   const highest = rows.length - 1
   const scale = (row: number) => cardScale(row - below)
-  const partnerIds = new Set([...partners.values()].flat().map((p) => p.id))
+  const partnerIds = new Set(
+    [root.id, ...descendants].flatMap((id) => (partners.get(id) ?? []).map((p) => p.id)),
+  )
   const full = (p: Person) => direct.has(p.id) || descendants.has(p.id) || partnerIds.has(p.id)
+  const pitch = (person: Person) => (full(person) ? pairGap : sideWidth + (pairGap - cardWidth))
   function plant(members: Person[], level: number): Block {
     const block = {
       members,
       level,
       x: 0,
       width:
-        (full(members[0]) ? cardWidth + (members.length - 1) * pairGap : sideWidth) * scale(level),
+        ((full(members[0]) ? cardWidth : sideWidth) + (members.length - 1) * pitch(members[0])) *
+        scale(level),
     }
     blocks[level].push(block)
     for (const p of members) assigned.add(p.id)
@@ -58,7 +62,7 @@ function prepareBlocks({ rows, root, direct, depth, below, descendants, partners
   base.members.push(...companions)
   base.width += companions.length * pairGap
   for (const p of companions) assigned.add(p.id)
-  return { blocks, assigned, plant, base, above, scale, full }
+  return { blocks, assigned, plant, base, above, scale, full, pitch }
 }
 type Pedigree = ReturnType<typeof prepareBlocks>
 function createRowOrder(
@@ -174,13 +178,13 @@ function renderChart(
   }
 }
 
-function coordinates({ base, scale }: Pedigree) {
+function coordinates({ base, scale, pitch }: Pedigree) {
   const position = new Map<string, number>()
   function record(block: Block) {
     block.members.forEach((p, j) =>
       position.set(
         p.id,
-        block.x + (j - (block.members.length - 1) / 2) * pairGap * scale(block.level),
+        block.x + (j - (block.members.length - 1) / 2) * pitch(p) * scale(block.level),
       ),
     )
   }
