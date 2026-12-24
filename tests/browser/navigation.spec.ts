@@ -34,6 +34,7 @@ test('zoom sous le pointeur, navigation et réduction de la mini-carte', async (
   expect(after.x + after.width / 2).toBeCloseTo(start.x + start.width / 2, 0)
   const map = page.locator('.map')
   const marker = map.locator('circle')
+  const initialViewBox = (await map.getAttribute('viewBox'))!
   const center = (await marker.boundingBox())!
   const x = center.x + center.width / 2,
     y = center.y + center.height / 2
@@ -42,6 +43,9 @@ test('zoom sous le pointeur, navigation et réduction de la mini-carte', async (
   await page.mouse.move(x + 24, y + 10, { steps: 5 })
   await page.mouse.up()
   await expect.poll(async () => (await focus.boundingBox())!.x).toBeLessThan(after.x - 50)
+  // The map freezes its projection during the drag. This gesture extends
+  // the visible area beyond the tree, so wait for the new projection.
+  await expect(map).not.toHaveAttribute('viewBox', initialViewBox)
   const pos = (await marker.boundingBox())!
   await page.mouse.click(pos.x + pos.width / 2, pos.y + pos.height / 2)
   await expect.poll(async () => Math.abs((await focus.boundingBox())!.x - after.x)).toBeLessThan(12)
@@ -111,10 +115,10 @@ for (const width of [1280, 390]) {
     await page.getByText('Avec cousins', { exact: true }).click()
     const summary = page.locator('.filters summary')
     const panel = page.locator('.filters .panel')
-    const levels = panel.locator('select').first()
+    const levels = panel.getByLabel('Générations')
     await summary.click()
     await levels.selectOption('1')
-    await panel.locator('select').last().selectOption('2')
+    await panel.getByLabel('Branches latérales').selectOption('2')
     await expect(summary.locator('b')).toHaveText('2')
     await page.keyboard.press('Escape')
     await expect(panel).toBeHidden()
@@ -136,3 +140,111 @@ for (const width of [1280, 390]) {
     await expect(page.locator('dialog[open]')).toBeVisible()
   })
 }
+
+test('la fratrie se lit de gauche à droite après import GEDCOM', async ({ page }) => {
+  const people = ['Parent', 'Cadet', 'Aine', 'Milieu']
+  const dates = ['', '1998', '1988', '1992']
+  const records = people.map(
+    (name, i) =>
+      '0 @I' + i + '@ INDI\n1 NAME ' + name + (dates[i] ? '\n1 BIRT\n2 DATE ' + dates[i] : ''),
+  )
+  records.push('0 @F@ FAM\n1 HUSB @I0@\n1 CHIL @I1@\n1 CHIL @I2@\n1 CHIL @I3@')
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('header input[type=file]').setInputFiles({
+    name: 'ordre.ged',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(records.join('\n')),
+  })
+  await page.locator('.apply').click()
+  for (const mode of ['Proches', 'Avec cousins']) {
+    const button = page.getByText(mode, { exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.card.chosen')).toContainText('Parent')
+    const cards = page.locator('.card:not(.chosen)')
+    await expect(cards).toHaveCount(3)
+    const order = await cards.evaluateAll((nodes) =>
+      nodes
+        .sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x)
+        .map((n) => n.querySelector('b')?.textContent?.trim()),
+    )
+    expect(order).toEqual(['Aine', 'Milieu', 'Cadet'])
+  }
+})
+
+test('un badge mène à la seconde occurrence puis à la même fiche', async ({ page }) => {
+  const people = [
+    ['Alex', [2, 3]],
+    ['Blanche', [4]],
+    ['Charles', [4]],
+    ['Dominique', []],
+  ].map(([name, parents], i) => ({
+    id: String(i + 1),
+    name,
+    parents: (parents as number[]).map(String),
+    partners: [],
+    birth: '',
+    place: '',
+    death: '',
+  }))
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.locator('header input[type=file]').setInputFiles({
+    name: 'implexe.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(people)),
+  })
+  await page.locator('.apply').click()
+  await page.getByText('Ancêtres', { exact: true }).click()
+  const copies = page.locator('.card').filter({ hasText: 'Dominique' })
+  const badges = page.locator('.occurrence')
+  await expect(copies).toHaveCount(2)
+  await expect(badges).toHaveText(['×2', '×2'])
+  await expect(page.locator('.bar small')).toContainText('4 sur 4')
+  await page.locator('.card').filter({ hasText: 'Blanche' }).hover()
+  await expect(page.locator('.card.faded').filter({ hasText: 'Dominique' })).toHaveCount(1)
+  await expect(page.locator('svg .lineage')).toHaveCount(1)
+  await badges.first().hover()
+  await expect(page.locator('.card.repeated')).toHaveCount(2)
+  await badges.first().click()
+  const view = (await page.locator('.view').boundingBox())!
+  await expect
+    .poll(async () => {
+      const r = (await copies.last().boundingBox())!
+      return Math.abs(r.x + r.width / 2 - view.x - view.width / 2)
+    })
+    .toBeLessThan(1)
+  await copies.last().click()
+  await expect(page.locator('dialog[open]')).toContainText('Dominique')
+  await page.keyboard.press('Escape')
+  await page.locator('summary').click()
+  await page.getByLabel('Ancêtres communs').selectOption('group')
+  await expect(badges).toHaveCount(0)
+  await expect(copies).toHaveCount(1)
+  await page.getByText('Réinitialiser les filtres').click()
+  await expect(badges).toHaveCount(2)
+})
+
+test('la frise suit les naissances et restaure les générations', async ({ page }) => {
+  const toggle = page.getByRole('button', { name: 'Frise', exact: true })
+  const card = (name: string) => page.locator('.card').filter({ hasText: name })
+  const top = (name: string) => card(name).evaluate((el) => parseFloat(el.style.top))
+  const width = () => page.locator('.paper').evaluate((el) => el.style.width)
+  const before = await width()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect(await width()).toBe(before)
+  expect((await top('Jules')) - (await top('Louise'))).toEqual(36)
+  expect((await top('Alice')) - (await top('Louise'))).toEqual(84)
+  await card('Camille').hover()
+  await expect(page.locator('.year.active').filter({ hasText: '1986' })).toBeVisible()
+  await page.mouse.move(5, 5)
+  await page.getByRole('button', { name: 'Tout voir', exact: true }).click()
+  await expect(
+    page.locator('.year').filter({ hasText: String(new Date().getFullYear()) }),
+  ).toBeVisible()
+  await page.getByTitle('Afficher la mini-carte').click()
+  await expect(page.locator('.map')).toBeVisible()
+  await toggle.click()
+  await expect(page.locator('.year')).toHaveCount(0)
+  expect(await top('Jules')).toBe(await top('Alice'))
+})

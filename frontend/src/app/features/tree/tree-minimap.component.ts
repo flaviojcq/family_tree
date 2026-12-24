@@ -14,7 +14,14 @@ export class TreeMinimapComponent {
   readonly links = input.required<{ outline: string }[]>()
   readonly area = input.required<WindowBounds>()
   readonly navigate = output<Point>()
-  readonly open = signal(true)
+  readonly timeline = input(false)
+  private readonly treeOpen = signal(true)
+  private readonly timelineOpen = signal(false)
+  readonly open = computed(() => (this.timeline() ? this.timelineOpen() : this.treeOpen()))
+  toggle() {
+    const state = this.timeline() ? this.timelineOpen : this.treeOpen
+    state.update((open) => !open)
+  }
   private readonly frozen = signal<ReturnType<typeof mapBounds> | null>(null)
   readonly bounds = computed(() => this.frozen() ?? mapBounds(this.chart(), this.area()))
   readonly connections = computed(() =>

@@ -1,9 +1,14 @@
-<tree-viewport [chart]="chart()" [links]="links()">
+<tree-viewport
+  [hoveredYear]="hoveredYear()"
+  [axis]="projection()?.axis"
+  [chart]="chart()"
+  [links]="links()"
+>
   <div treeControls>
     <div class="bar floating">
       <div>
         <small
-          >Arbre familial <span>{{ chart().nodes.length }} sur {{ people().length }}</span></small
+          >Arbre familial <span>{{ groups().size }} sur {{ people().length }}</span></small
         >
         <h1 [title]="focus().name">{{ focus().name }}</h1>
       </div>
@@ -36,6 +41,25 @@
           Avec cousins
         </button>
       </div>
+      <button
+        class="timeline-toggle floating"
+        [attr.aria-pressed]="timeline()"
+        title="Placer les personnes par année de naissance"
+        (click)="timeline.set(!timeline())"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 2v16M4 4h12M4 10h7M4 16h10" /></svg
+        >Frise
+      </button>
       @if (mode() !== 'family') {
         <details class="filters" #filters (keydown.escape)="closeFilters(filters)">
           <summary class="floating" title="Filtres de l’arbre" aria-label="Filtres de l’arbre">
@@ -98,6 +122,17 @@
               </label>
             }
 
+            <label
+              >Ancêtres communs
+              <select
+                #grouping
+                [value]="expanded() ? 'split' : 'group'"
+                (change)="expanded.set(grouping.value === 'split')"
+              >
+                <option value="split">Déployer les branches</option>
+                <option value="group">Regrouper les occurrences</option>
+              </select>
+            </label>
             <div class="stats">
               @if (chart().highest) {
                 {{ chart().highest }} génération{{ chart().highest > 1 ? 's' : '' }} au-dessus
@@ -109,14 +144,18 @@
               }
             </div>
             @if (activeFilters()) {
-              <button class="reset" (click)="limit.set(0); cousinDepth.set(0)">
-                Réinitialiser les filtres
-              </button>
+              <button class="reset" (click)="resetFilters()">Réinitialiser les filtres</button>
             }
           </div>
         </details>
       }
     </div>
+    @if (chart().overflow) {
+      <small class="floating" role="alert"
+        >Trop d’occurrences, les ancêtres communs sont regroupés. Limite les générations pour les
+        déployer.</small
+      >
+    }
     @if (chart().cycle) {
       <small class="floating" role="alert"
         >Boucle détectée dans les liens de parenté. Vérifie les fiches concernées.</small
@@ -140,9 +179,7 @@
         stroke-linecap="round"
         stroke-linejoin="miter"
       >
-        @if (mode() === 'cousins') {
-          <path [attr.d]="link.outline" stroke="#f6f7f2" stroke-width="8" fill="none" />
-        }
+        <path [attr.d]="link.outline" stroke="#f6f7f2" stroke-width="8" fill="none" />
         <path [attr.d]="link.outline" fill="none" />
         @if (link.parents.length > 1) {
           <circle [attr.cx]="link.x" [attr.cy]="link.jointY" r="3.5" />
@@ -153,9 +190,12 @@
       </g>
     }
   </svg>
-  @for (n of chart().nodes; track $index) {
+  @for (n of chart().nodes; track n.key) {
+    @let count = groups().get(n.person.id)!.length;
+    @let scale = cardScale(n.level);
     <button
       class="card"
+      [class.undated]="timeline() && !birthYear(n)"
       [style.--generation-scale]="cardScale(n.level)"
       [class.side]="n.side"
       [style.width.px]="n.side ? sideWidth : cardWidth"
@@ -164,9 +204,11 @@
       [style.left.px]="n.x"
       [style.top.px]="n.y"
       [title]="n.person.name + ' · ' + years(n.person)"
-      (mouseenter)="hover.set(n.person.id)"
+      (mouseenter)="hover.set(n.key)"
       (mouseleave)="hover.set(null)"
-      [class.faded]="hover() && !highlighted().has(n.person.id)"
+      [class.faded]="hover() && !highlighted().has(n.key)"
+      [class.repeated]="copies() === n.person.id"
+      [class.has-copies]="count > 1"
       (click)="inspect(n.person)"
     >
       @if (warnings().get(n.person.id); as issues) {
@@ -186,7 +228,30 @@
         ><span class="given">{{ parts.given }}</span
         >&ngsp;<span class="surname">{{ parts.surname }}</span></b
       >
-      <small>{{ years(n.person) }}</small>
+      <small>{{ timeline() && !birthYear(n) ? 'Naissance inconnue' : years(n.person) }}</small>
     </button>
+    @if (count > 1) {
+      <button
+        class="occurrence"
+        [style.left.px]="n.x + ((n.side ? sideWidth : cardWidth) * scale) / 2 - 9"
+        [style.top.px]="n.y - ((n.side ? sideHeight : cardHeight) * scale) / 2 + 5"
+        [title]="
+          n.person.name +
+          ' apparaît ' +
+          count +
+          ' fois dans cet arbre. Voir la prochaine occurrence.'
+        "
+        [attr.aria-label]="
+          'Occurrence suivante de ' + n.person.name + ' (' + count + ' occurrences)'
+        "
+        (mouseenter)="copies.set(n.person.id)"
+        (mouseleave)="copies.set(null)"
+        (focus)="copies.set(n.person.id)"
+        (blur)="copies.set(null)"
+        (click)="nextOccurrence(n)"
+      >
+        ×{{ count }}
+      </button>
+    }
   }
 </tree-viewport>

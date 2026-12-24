@@ -1,3 +1,4 @@
+import { asOccurrence, expandPedigree } from './occurrences.ts'
 import type { Person } from '../person'
 import { positionRows } from './layout.ts'
 function indexChildren(people: Person[]) {
@@ -131,16 +132,33 @@ function includePartners(
   return partners
 }
 
+function preparePedigree(people: Person[], root: Person, limit: number, expand: boolean) {
+  const source = new Map(people.map((p) => [p.id, p]))
+  const grouped = ancestorDepths(root, source, limit)
+  const attempt = expand && !grouped.cycle
+  const result = attempt ? expandPedigree(root, source, limit) : null
+  const depth = result?.depth ?? grouped.depth
+  const index = result?.index ?? source
+  const originals = result?.originals ?? new Map<string, Person>()
+  const visited = new Set([...grouped.visited, ...depth.keys()])
+  return { ...grouped, depth, index, originals, visited, overflow: attempt && !result }
+}
+
 export function ancestry(
   people: Person[],
   root: Person,
   wide: boolean,
   limit = 0,
   cousinDepth = 0,
+  expand = false,
 ) {
-  const index = new Map(people.map((p) => [p.id, p]))
-  const children = indexChildren(people)
-  const { depth, available, visited, cycle } = ancestorDepths(root, index, limit)
+  const { depth, index, originals, available, visited, cycle, overflow } = preparePedigree(
+    people,
+    root,
+    limit,
+    expand,
+  )
+  const children = indexChildren([...index.values()])
   const highest = Math.max(...depth.values())
   const rows: Person[][] = Array.from({ length: highest + 1 }, () => [])
   for (const [id, d] of depth) rows[d].push(index.get(id)!)
@@ -163,16 +181,19 @@ export function ancestry(
   const partners = wide
     ? includePartners([root, ...order, ...collateral], index, children, depth, chartRows, below)
     : new Map<string, Person[]>()
+  const chart = positionRows({
+    rows: chartRows,
+    partners,
+    root,
+    direct: visited,
+    depth,
+    below,
+    descendants,
+  })
   return {
-    ...positionRows({
-      rows: chartRows,
-      partners,
-      root,
-      direct: visited,
-      depth,
-      below,
-      descendants,
-    }),
+    ...chart,
+    nodes: chart.nodes.map((node) => asOccurrence(node, originals)),
+    overflow,
     highest,
     available,
     below,

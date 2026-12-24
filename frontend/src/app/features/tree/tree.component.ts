@@ -1,3 +1,4 @@
+import { birthYear, timelineLayout, timelineLinks } from '../../domain/genealogy/timeline'
 import {
   Component,
   ChangeDetectionStrategy,
@@ -17,6 +18,8 @@ import {
   sideWidth,
   sideHeight,
 } from '../../domain/genealogy/geometry'
+import { groupOccurrences } from '../../domain/genealogy/occurrences'
+import type { TreeOccurrence } from '../../domain/genealogy/occurrences'
 import { ancestry } from '../../domain/genealogy/ancestry'
 import { years, nameParts, type Person } from '../../domain/person'
 import { initials, color } from '../../domain/presentation'
@@ -39,6 +42,23 @@ export class TreeComponent {
   readonly people = this.store.people
   readonly focus = this.store.focus
   readonly index = this.store.index
+  readonly expanded = signal(true)
+  readonly copies = signal<string | null>(null)
+  readonly groups = computed(() => groupOccurrences(this.chart().nodes))
+  private readonly viewport = viewChild.required(TreeViewportComponent)
+  private readonly occurrences = computed(() => new Map(this.chart().nodes.map((n) => [n.key, n])))
+  nextOccurrence(node: TreeOccurrence) {
+    const group = this.groups().get(node.person.id)!
+    const next = group[(group.indexOf(node) + 1) % group.length]
+    this.hover.set(null)
+    this.copies.set(null)
+    this.viewport().locate(next)
+  }
+  resetFilters() {
+    this.limit.set(0)
+    this.cousinDepth.set(0)
+    this.expanded.set(true)
+  }
   readonly showPerson = output<Person>()
   readonly initials = initials
   readonly color = color
@@ -59,7 +79,7 @@ export class TreeComponent {
     const visit = (key: string) => {
       if (seen.has(key)) return
       seen.add(key)
-      this.index().get(key)?.parents.forEach(visit)
+      this.occurrences().get(key)?.parentKeys.forEach(visit)
     }
     if (id) visit(id)
     return seen
@@ -69,11 +89,32 @@ export class TreeComponent {
   readonly cardHeight = 2 * halfHeight
   readonly sideWidth = sideWidth
   readonly sideHeight = sideHeight
+  readonly timeline = signal(false)
+  readonly hoveredYear = computed(() => {
+    const node = this.occurrences().get(this.hover() ?? '')
+    return node ? birthYear(node) : null
+  })
+  readonly birthYear = birthYear
+  readonly projection = computed(() =>
+    this.timeline()
+      ? timelineLayout(
+          this.base().nodes,
+          this.base().width,
+          this.focus().id,
+          new Date().getFullYear(),
+          this.people(),
+        )
+      : null,
+  )
+  readonly chart = computed(() => ({ ...this.base(), ...this.projection() }))
+  private readonly families = computed(() => familyLinks(this.base().nodes, this.focus()))
   links = computed(() =>
-    familyLinks(this.chart().nodes, this.focus()).map((link) => ({
-      ...link,
-      outline: [link.trunk, ...link.arms.map((a) => a.d)].join(' '),
-    })),
+    (this.timeline() ? timelineLinks(this.chart().nodes, this.families()) : this.families()).map(
+      (link) => ({
+        ...link,
+        outline: [link.trunk, ...link.arms.map((a) => a.d)].join(' '),
+      }),
+    ),
   )
   readonly visibleLinks = computed(() => {
     const links = this.links()
@@ -81,7 +122,7 @@ export class TreeComponent {
     const ids = this.highlighted()
     const active = links.flatMap((link) => {
       const outline = lineagePath(link, ids)
-      return outline ? [{ ...link, outline }] : []
+      return outline ? [{ ...link, outline, color: '#167454' }] : []
     })
     return [...links, ...active]
   })
@@ -89,7 +130,10 @@ export class TreeComponent {
   limit = signal(0)
   cousinDepth = signal(0)
   readonly activeFilters = computed(
-    () => Number(!!this.limit()) + Number(this.mode() === 'cousins' && !!this.cousinDepth()),
+    () =>
+      Number(!this.expanded()) +
+      Number(!!this.limit()) +
+      Number(this.mode() === 'cousins' && !!this.cousinDepth()),
   )
   private readonly filters = viewChild<ElementRef<HTMLDetailsElement>>('filters')
   dismissFilters(event: Event) {
@@ -105,7 +149,7 @@ export class TreeComponent {
   names = computed(() => new Map(this.people().map((p) => [p.id, nameParts(p)])))
   relatives = (ids: string[]) => ids.map((id) => this.index().get(id)!)
   children = computed(() => this.people().filter((p) => p.parents.includes(this.focus().id)))
-  chart = computed(() => {
+  private readonly base = computed(() => {
     if (this.mode() !== 'family')
       return ancestry(
         this.people(),
@@ -113,6 +157,7 @@ export class TreeComponent {
         this.mode() === 'cousins',
         this.limit(),
         this.cousinDepth(),
+        this.expanded(),
       )
     return closeFamily(this.focus(), this.children(), this.relatives)
   })

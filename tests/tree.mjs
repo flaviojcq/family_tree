@@ -371,7 +371,7 @@ test('les enfants de la fratrie suivent leur parent même si les fiches sont mé
     [...xs].sort((a, b) => a - b),
   )
 })
-test('deux liens décalés vers la droite passent à des hauteurs distinctes sans croisement', () => {
+test('les fratries de même génération partagent une hauteur de raccordement', () => {
   const nodes = [
     { person: person(1), x: 100, y: 100 },
     { person: person(2), x: 320, y: 100 },
@@ -380,7 +380,8 @@ test('deux liens décalés vers la droite passent à des hauteurs distinctes san
   ]
   for (const order of [nodes, [...nodes].reverse()]) {
     const links = familyLinks(order, nodes[0].person)
-    assert.ok(links.find((g) => g.x === 320).split < links.find((g) => g.x === 100).split)
+    assert.equal(links[0].split, links[1].split)
+    assert.equal(links[0].color, links[1].color)
   }
 })
 
@@ -520,4 +521,149 @@ test('deux cousins de générations différentes restent reliés à leur enfant'
   const { nodes } = ancestry(people, people[0], true, 5)
   const link = familyLinks(nodes, people[0]).find((l) => l.arms.some((a) => a.id === '7'))
   assert.deepEqual(link.parents.sort(), ['4', '6'])
+})
+
+import { closeFamily } from '../frontend/src/app/domain/genealogy/close-family.ts'
+
+test('les enfants sont rangés par naissance dans Proches et Avec cousins', () => {
+  const parents = [{ ...person(1), partners: ['2'] }, person(2)]
+  const children = ['', '1999-10-24', '2 FEB 1999', '01/02/1999', 'ABT 1980', '2 FEB 1999'].map(
+    (birth, i) => ({ ...person(i + 3, 1, 2), birth }),
+  )
+  const data = [...parents, ...children]
+  const close = closeFamily(data[0], children, () => [data[1]])
+  const wide = ancestry(data, data[0], true)
+  for (const chart of [close, wide]) {
+    const ids = chart.nodes
+      .filter((n) => n.person.parents.length)
+      .sort((a, b) => a.x - b.x)
+      .map((n) => n.person.id)
+    assert.deepEqual(ids, ['7', '6', '5', '8', '4', '3'])
+  }
+  assert.equal(children[0].id, '3')
+})
+
+test('la personne de départ et ses cousins gardent leur rang avec leurs conjoints', () => {
+  const data = [
+    { ...person(1, 2, 3), birth: '1980' },
+    person(2, 7, 8),
+    person(3),
+    { ...person(4, 2, 3), birth: '1990' },
+    { ...person(5, 3, 2), birth: '1970', partners: ['6'] },
+    person(6),
+    person(7),
+    person(8),
+    person(9, 7, 8),
+    person(10),
+    { ...person(11, 9, 10), birth: '1989' },
+    { ...person(12, 9, 10), birth: '1981' },
+  ]
+  const chart = ancestry(data, data[0], true)
+  const x = (id) => chart.nodes.find((n) => n.person.id === String(id)).x
+  assert.ok(x(5) < x(6) && x(6) < x(1) && x(1) < x(4))
+  assert.equal(x(1), chart.center)
+  assert.ok(x(12) < x(11))
+})
+
+test('les dates des conjoints ne renversent pas la fratrie visible', () => {
+  const data = [
+    person(1),
+    person(2),
+    person(3),
+    { ...person(4, 1), birth: '1985', partners: ['6'] },
+    { ...person(5, 1), birth: '1975', partners: ['7'] },
+    { ...person(6, 2, 3), birth: '1974' },
+    { ...person(7, 2, 3), birth: '1980' },
+  ]
+  const { nodes } = ancestry(data, data[0], true)
+  const ids = nodes
+    .filter((n) => n.level === -1)
+    .sort((a, b) => a.x - b.x)
+    .map((n) => n.person.id)
+  assert.deepEqual(ids, ['5', '7', '4', '6'])
+})
+
+import { groupOccurrences } from '../frontend/src/app/domain/genealogy/occurrences.ts'
+import { countConflicts } from '../frontend/src/app/domain/genealogy/placement-quality.ts'
+
+test('les branches déployées gardent une seule identité et leurs propres filiations', () => {
+  const data = [
+    person(1, 2, 3),
+    person(2, 4, 5),
+    person(3, 4, 5),
+    person(4, 6),
+    person(5),
+    person(6),
+  ]
+  const original = JSON.stringify(data)
+  for (const wide of [false, true]) {
+    const chart = ancestry(data, data[0], wide, 0, 0, true)
+    const groups = groupOccurrences(chart.nodes)
+    assert.equal(groups.size, 6)
+    for (const p of data.slice(3)) {
+      const copies = groups.get(p.id)
+      assert.equal(copies.length, 2)
+      assert.notEqual(copies[0].key, copies[1].key)
+      assert.ok(copies.every((c) => c.person === p))
+    }
+    assert.equal(chart.nodes.length, 9)
+    assert.equal(edgeCount(chart, data[0]), 8)
+    assert.equal(chart.cycle, false)
+    assert.equal(ancestry(data, data[0], wide, 0, 0, false).nodes.length, 6)
+  }
+  assert.equal(JSON.stringify(data), original)
+})
+test('un même ancêtre peut apparaître à des générations différentes selon le chemin', () => {
+  const data = [person(1, 2, 3), person(2, 4), person(3, 5), person(4), person(5, 4)]
+  const chart = ancestry(data, data[0], false, 0, 0, true)
+  assert.deepEqual(
+    groupOccurrences(chart.nodes)
+      .get('4')
+      .map((n) => n.level)
+      .sort(),
+    [2, 3],
+  )
+  assert.equal(edgeCount(chart, data[0]), 5)
+  const limited = ancestry(data, data[0], false, 2, 0, true)
+  assert.equal(limited.nodes.length, 5)
+  assert.equal(limited.available, 3)
+  assert.equal(edgeCount(limited, data[0]), 4)
+})
+test('le déploiement ne transforme pas une boucle en ancêtres communs', () => {
+  const data = [person(1, 2), person(2, 1)]
+  const chart = ancestry(data, data[0], true, 0, 0, true)
+  assert.equal(chart.cycle, true)
+  assert.equal(chart.nodes.length, 2)
+})
+test('le regroupement protège des ascendances exponentielles sans perdre les fiches', () => {
+  const data = [person(1, 2, 3)]
+  for (let i = 2; i < 30; i += 2)
+    for (const id of [i, i + 1]) data.push(i === 28 ? person(id) : person(id, i + 2, i + 3))
+  const chart = ancestry(data, data[0], false, 0, 0, true)
+  assert.equal(chart.overflow, true)
+  assert.equal(chart.nodes.length, data.length)
+  assert.equal(ancestry(data, data[0], false, 4, 0, true).overflow, false)
+})
+test('deux fratries alignées conservent des segments distincts', () => {
+  const data = [
+    person(1),
+    person(2, 1),
+    person(3, 1),
+    ...Array.from({ length: 12 }, (_, i) => person(i + 4, i < 8 ? 2 : 3)),
+  ]
+  const chart = ancestry(data, data[0], true, 0, 0, true)
+  assert.equal(countConflicts(chart.nodes), 0)
+})
+
+test('les proches avec un parent commun restent reliés à leur propre occurrence', () => {
+  const first = { ...person(1, 3), partners: ['2'] }
+  const second = { ...person(2, 3), partners: ['1'] }
+  const parent = person(3)
+  const data = [first, second, parent]
+  const chart = closeFamily(first, [], (ids) => ids.map((id) => data.find((p) => p.id === id)))
+  const copies = groupOccurrences(chart.nodes).get('3')
+  assert.equal(copies.length, 2)
+  assert.equal(new Set(copies.map((c) => c.key)).size, 2)
+  assert.ok(copies.every((c) => c.person === parent))
+  assert.equal(familyLinks(chart.nodes, first).filter((l) => l.arms.length).length, 2)
 })

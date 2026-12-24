@@ -1,3 +1,4 @@
+import { type TimeAxis, yearTicks } from './tree-navigation'
 import {
   Component,
   ChangeDetectionStrategy,
@@ -23,6 +24,12 @@ import { TreeMinimapComponent } from './tree-minimap.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreeViewportComponent {
+  readonly hoveredYear = input<number | null>()
+  readonly axis = input<TimeAxis>()
+  readonly ticks = computed(() => {
+    const axis = this.axis()
+    return axis ? yearTicks(axis, this.camera(), this.size().height, this.hoveredYear()) : []
+  })
   readonly chart = input.required<TreeChart>()
   readonly links = input.required<{ outline: string }[]>()
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view')
@@ -87,6 +94,10 @@ export class TreeViewportComponent {
   }
   center() {
     this.mode.set({ x: this.chart().center, y: this.chart().focusY, zoom: 1 })
+  }
+  locate(point: Point) {
+    const zoom = Math.max(0.85, this.camera().zoom)
+    this.mode.set({ x: point.x, y: point.y + (this.inset() - this.topInset()) / (2 * zoom), zoom })
   }
   move(point: Point) {
     this.mode.set({ ...point, zoom: this.camera().zoom })

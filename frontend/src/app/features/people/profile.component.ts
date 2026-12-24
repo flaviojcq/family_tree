@@ -1,3 +1,4 @@
+import { compareBirths } from '../../domain/genealogy/birth-order'
 import type { ElementRef } from '@angular/core'
 import {
   Component,
@@ -33,7 +34,13 @@ export class ProfileComponent {
     return [
       { title: 'Parents', items: this.store.relatives(person.parents) },
       { title: 'Unions', items: this.store.relatives(person.partners) },
-      { title: 'Enfants', items: this.store.people().filter((p) => p.parents.includes(person.id)) },
+      {
+        title: 'Enfants',
+        items: this.store
+          .people()
+          .filter((p) => p.parents.includes(person.id))
+          .sort(compareBirths),
+      },
     ]
   })
   readonly editor = signal<{ original?: LifeEvent } | null>(null)

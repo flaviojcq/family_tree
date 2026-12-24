@@ -1,3 +1,6 @@
+import { countConflicts } from './placement-quality.ts'
+import { separateBranches } from './branch-spacing.ts'
+import { orderSiblings, sortAdjacentSiblings } from './birth-order.ts'
 import { cardScale, parentOrder, sideWidth, pairGap, cardWidth } from './geometry.ts'
 import { orderFamilies, type Block } from './family-order.ts'
 import { reserveBranches, branchGap, siblingGap } from './pedigree.ts'
@@ -195,7 +198,7 @@ function coordinates({ base, scale, pitch }: Pedigree) {
 
   return { position, parentCenter, record }
 }
-export function positionRows(input: LayoutInput) {
+function candidate(input: LayoutInput, strategy: 'birth' | 'spread' | 'anchored') {
   const pedigree = prepareBlocks(input)
   const { blocks, scale, full } = pedigree
   const highest = blocks.length - 1
@@ -205,6 +208,8 @@ export function positionRows(input: LayoutInput) {
   const fitRow = rowFitter(blocks, distances, fixed, parentCenter, record)
   for (let d = highest; d >= 0; d--) {
     orderRow(d)
+    if (strategy === 'anchored') sortAdjacentSiblings(blocks[d], fixed)
+    else orderSiblings(blocks[d], fixed, position, strategy === 'spread')
     measureRow(d)
     // Give siblings distinct anchors before ordering their own children.
     fitRow(d, false)
@@ -212,5 +217,20 @@ export function positionRows(input: LayoutInput) {
   alignAnchors(blocks, fixed, constraints)
   for (let d = highest; d >= 0; d--) fitRow(d, true)
 
+  separateBranches(blocks, position)
   return renderChart(input, position, full, scale)
+}
+
+export function positionRows(input: LayoutInput) {
+  let best = candidate(input, 'birth')
+  let conflicts = countConflicts(best.nodes)
+  for (const strategy of ['spread', 'anchored'] as const) {
+    if (!conflicts) break
+    const alternative = candidate(input, strategy)
+    const score = countConflicts(alternative.nodes)
+    if (score >= conflicts) continue
+    conflicts = score
+    best = alternative
+  }
+  return best
 }

@@ -1,3 +1,4 @@
+import type { TreeOccurrence } from './occurrences.ts'
 import type { Person } from '../person'
 import { type Card, halfHeight, radius, height } from './geometry.ts'
 import { makeRouter } from './router.ts'
@@ -20,62 +21,31 @@ function familiesByGeneration(nodes: Card[], byId: Map<string, Card>) {
   const families = [...groups.values()].sort((a, b) => a.kids[0].y - b.kids[0].y)
   return families
 }
-function siblingBars(families: Family[], { levels, rails }: ReturnType<typeof makeRouter>) {
-  const corridors = new Map<number, number[]>()
-  const bars = families.map(({ parents, kids }, i) => {
-    const source = (parents[0].x + parents.at(-1)!.x) / 2
-    const y = Math.max(...parents.map((p) => p.y))
-    if (!corridors.has(y)) corridors.set(y, [])
-    corridors.get(y)!.push(i)
-    const next = levels.find((row) => row > y)
-    const drops = kids.filter((k) => k.y === next).map((k) => k.x)
-    return {
-      source,
-      drops,
-      left: Math.min(source, ...drops),
-      right: Math.max(source, ...drops),
-      rank: 0,
-      y,
-      next,
-    }
-  })
-  const splits: number[] = []
-  for (const [y, ids] of corridors) {
-    const heights = rails(
-      y,
-      ids.map((i) => bars[i]),
-    )
-    ids.forEach((id, i) => (splits[id] = heights[i]))
+const green = '#78978b'
+function siblingBar({ parents, kids }: Family, router: ReturnType<typeof makeRouter>) {
+  const source = (parents[0].x + parents.at(-1)!.x) / 2
+  const y = Math.max(...parents.map((p) => p.y))
+  const next = router.levels.find((level) => level > y)!
+  const drops = kids.filter((k) => k.y === next).map((k) => k.x)
+  const split = (y + router.bounds.get(y)! + next - router.bounds.get(next)!) / 2
+  return {
+    source,
+    y,
+    next,
+    split,
+    left: Math.min(source, ...drops),
+    right: Math.max(source, ...drops),
   }
-
-  return { bars, splits }
 }
-const blue = '#276e9b',
-  ochre = '#b36029',
-  green = '#23755e'
-
-function branchColors(nodes: Card[], root: Person, byId: Map<string, Card>) {
-  // Keep the same colour throughout each side, including cousin branches.
-  const colors = new Map<string, string>()
-  function paint(id: string, color: string) {
-    if (colors.has(id)) return
-    colors.set(id, color)
-    byId.get(id)?.person.parents.forEach((p) => paint(p, color))
-  }
-  const seed = nodes.filter((n) => root.parents.includes(n.person.id)).sort((a, b) => a.x - b.x)
-  seed.forEach((n, i) => paint(n.person.id, i ? ochre : blue))
-
-  return colors
-}
-type Bar = ReturnType<typeof siblingBars>['bars'][number]
+type Bar = ReturnType<typeof siblingBar>
 function drawFamily(
   { parents, kids }: Family,
   bar: Bar,
-  split: number,
-  color: string,
+
   nodes: Card[],
   { route, bounds }: ReturnType<typeof makeRouter>,
 ) {
+  const { split } = bar
   const left = parents[0],
     right = parents.at(-1)!
   const { source: x, y, next, left: min, right: max } = bar
@@ -103,7 +73,16 @@ function drawFamily(
         ? 'M' + k.x + ' ' + split + ' V' + (k.y - height(k))
         : route(x, split, k.x, k.y - bounds.get(k.y)!) + (k.side ? ' V' + (k.y - height(k)) : ''),
   }))
-  return { parents: parents.map((p) => p.person.id), arms, color, trunk, stem, x, jointY, split }
+  return {
+    parents: parents.map((p) => p.person.id),
+    arms,
+    color: green,
+    trunk,
+    stem,
+    x,
+    jointY,
+    split,
+  }
 }
 function joinPartners(nodes: Card[], focus: Card, partner: Card) {
   const [a, b] = focus.x < partner.x ? [focus, partner] : [partner, focus]
@@ -123,35 +102,19 @@ function joinPartners(nodes: Card[], focus: Card, partner: Card) {
     split: y,
   }
 }
-export function familyLinks(nodes: Card[], root: Person) {
+function routingCard(node: Card | TreeOccurrence): Card {
+  if (!('key' in node)) return node
+  return { ...node, person: { ...node.person, id: node.key, parents: node.parentKeys } }
+}
+export function familyLinks(cards: Card[], root: Person) {
+  const nodes = cards.map(routingCard)
   const router = makeRouter(nodes)
   const byId = new Map(nodes.map((n) => [n.person.id, n]))
   const families = familiesByGeneration(nodes, byId)
-  const colors = branchColors(nodes, root, byId)
   const rootY = byId.get(root.id)!.y
-  const partners = nodes.filter((n) => n.y === rootY && root.partners.includes(n.person.id))
-  const firstX = Math.min(byId.get(root.id)!.x, ...partners.map((n) => n.x))
-  const { bars, splits } = siblingBars(families, router)
-  const links = families.map(({ parents, kids }, i) => {
-    const left = parents[0],
-      right = parents.at(-1)!
-
-    const own = kids.some((k) => k.person.id === root.id)
-    const color =
-      partners.length && kids[0].y === rootY
-        ? kids[0].x === firstX
-          ? blue
-          : ochre
-        : own || kids[0].y > rootY
-          ? green
-          : (colors.get(kids[0].person.id) ??
-            colors.get(left.person.id) ??
-            colors.get(right.person.id) ??
-            green)
-    for (const k of kids) colors.set(k.person.id, color)
-
-    return drawFamily({ parents, kids }, bars[i], splits[i], color, nodes, router)
-  })
+  const links = families.map((family) =>
+    drawFamily(family, siblingBar(family, router), nodes, router),
+  )
   const paired = new Set<string>()
   const key = (a: string, b: string) => JSON.stringify([a, b].sort())
   for (const link of links)

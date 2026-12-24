@@ -57,7 +57,7 @@
 <button
   [attr.aria-expanded]="open()"
   [title]="open() ? 'Masquer la mini-carte' : 'Afficher la mini-carte'"
-  (click)="open.set(!open())"
+  (click)="toggle()"
 >
   <svg
     width="17"

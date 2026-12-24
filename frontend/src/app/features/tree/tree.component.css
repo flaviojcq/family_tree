@@ -315,3 +315,64 @@ summary:focus-visible {
     min-height: 130px;
   }
 }
+
+.occurrence {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  padding: 3px 7px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  background: #985322;
+  box-shadow: 0 2px 6px #57331630;
+}
+.occurrence:hover,
+.occurrence:focus-visible {
+  background: #713812;
+}
+.card.repeated {
+  outline: 3px solid #b87332;
+  box-shadow: 0 0 0 7px #b8733226;
+}
+.has-copies .warning-icon {
+  right: auto;
+  left: -5px;
+}
+
+[treeControls] .timeline-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  background: #ffffffef;
+  border: 1px solid #c6d6cd;
+  border-radius: 18px;
+}
+[treeControls] .timeline-toggle[aria-pressed='true'] {
+  background: #205847;
+  color: white;
+}
+.card.undated {
+  border: 2px dashed #91aa9c;
+}
+@container (max-width:850px) {
+  .timeline-toggle svg {
+    display: none;
+  }
+  [treeControls] .timeline-toggle {
+    padding: 6px 9px;
+    min-height: 39px;
+    font-size: 12px;
+  }
+}
+@container (max-width:380px) {
+  [treeControls] .switcher button {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .modes {
+    gap: 3px;
+  }
+}

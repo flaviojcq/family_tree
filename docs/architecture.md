@@ -25,6 +25,14 @@ Le domaine TypeScript est utilisable par Node et Angular. ESLint interdit les im
 4. Le moteur généalogique reçoit les cartes et une personne de départ. Le placement réserve les deux côtés de la famille avant de réduire les croisements. Le tracé emploie les dimensions de `geometry.ts`.
 5. L’export portable ajoute une table de fichiers encodés en Base64. À la réouverture, les fichiers reçoivent de nouveaux identifiants.
 
+## Placement et ancêtres communs (0.3.0)
+
+Une `TreeOccurrence` référence la fiche `Person` d’origine. Sa clé graphique et les clés de ses parents sont locales à la vue. Elles servent au placement, aux liens et au survol. Seul l’identifiant de la personne sert à ouvrir sa fiche et à compter les personnes distinctes. Les occurrences ne sont jamais exportées.
+
+En mode déployé, chaque chemin ascendant est parcouru jusqu’à la profondeur choisie. Les branches latérales restent attachées à la première occurrence disponible. Une boucle de filiation provoque un avertissement et conserve le mode groupé. Au-delà de 2 000 occurrences supplémentaires, le moteur revient également au mode groupé pour borner la consommation mémoire.
+
+Le placement commence par l’ordre des naissances. Le module `branch-spacing.ts` espace les couples et les fratries sans déplacer un conjoint isolément. Si des segments horizontaux se recouvrent, le moteur compare deux variantes supplémentaires. Il conserve l’ordre chronologique à score égal. Le score de `placement-quality.ts` estime les conflits de raccordements horizontaux, sans garantir l’absence de tout croisement. Chaque intervalle entre générations utilise une seule hauteur de raccordement. Les liens sont dessinés avec un liseré pour distinguer les croisements.
+
 ## Contrat local
 
 Seul le serveur de développement charge `local-proxy.mjs`, qui redirige les requêtes vers un service Node sur l’interface de bouclage.

@@ -14,6 +14,9 @@
     (wheel)="wheel($event)"
     (keydown)="key($event)"
   >
+    @for (tick of ticks(); track tick.year) {
+      <div class="guide" [class.active]="tick.active" [style.top.px]="tick.y"></div>
+    }
     <div class="plane" [style.transform]="translation()">
       <div
         class="paper"
@@ -24,8 +27,13 @@
         <ng-content />
       </div>
     </div>
+    @for (tick of ticks(); track tick.year) {
+      <span class="year" [class.active]="tick.active" [style.top.px]="tick.y">{{ tick.year }}</span>
+    }
   </div>
   <tree-minimap
+    [timeline]="!!axis()"
+    [class.timeline]="axis()"
     [chart]="chart()"
     [links]="links()"
     [area]="area()"

@@ -1,3 +1,4 @@
+import { yearSpacing } from '../../domain/genealogy/timeline.ts'
 import type { Card } from '../../domain/genealogy/geometry'
 
 export interface Point {
@@ -48,4 +49,30 @@ export function mapBounds(chart: Size, area: WindowBounds) {
     box: [x - unit * 8, y - unit * 8, width + unit * 16, height + unit * 16].join(' '),
     unit,
   }
+}
+
+export interface TimeAxis {
+  first: number
+  today: number
+}
+
+export function yearTicks(axis: TimeAxis, camera: Camera, height: number, hovered?: number | null) {
+  const unit = yearSpacing * camera.zoom
+  const center = axis.first + (camera.y - 100) / yearSpacing
+  const step =
+    [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000].find((n) => n * unit >= 44) ?? 10000
+  const top = center - height / (2 * unit)
+  const bottom = Math.min(axis.today, center + height / (2 * unit))
+  const current = Math.round(center)
+  const ticks: { year: number; y: number; active: boolean }[] = []
+  function add(year: number, active = false) {
+    if (year < top || year > bottom) return
+    const y = height / 2 + (year - center) * unit
+    if (!ticks.some((t) => Math.abs(t.y - y) < 31)) ticks.push({ year, y, active })
+  }
+  if (hovered) add(hovered, true)
+  add(axis.today, true)
+  if (!hovered) add(current, true)
+  for (let year = Math.ceil(top / step) * step; year <= bottom; year += step) add(year)
+  return ticks
 }
