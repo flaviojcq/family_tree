@@ -52,13 +52,15 @@ export function mapBounds(chart: Size, area: WindowBounds) {
 }
 
 export interface TimeAxis {
+  factor?: number
   first: number
   today: number
 }
 
 export function yearTicks(axis: TimeAxis, camera: Camera, height: number, hovered?: number | null) {
-  const unit = yearSpacing * camera.zoom
-  const center = axis.first + (camera.y - 100) / yearSpacing
+  const factor = axis.factor ?? 1
+  const unit = yearSpacing * factor * camera.zoom
+  const center = axis.first + (camera.y / factor - 100) / yearSpacing
   const step =
     [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000].find((n) => n * unit >= 44) ?? 10000
   const top = center - height / (2 * unit)
@@ -75,4 +77,17 @@ export function yearTicks(axis: TimeAxis, camera: Camera, height: number, hovere
   if (!hovered) add(current, true)
   for (let year = Math.ceil(top / step) * step; year <= bottom; year += step) add(year)
   return ticks
+}
+
+// Scale the layout and its connection points together, including the mini-map.
+export function sizeChart<T extends TreeChart>(chart: T, factor: number) {
+  if (factor === 1) return chart
+  return {
+    ...chart,
+    center: chart.center * factor,
+    focusY: chart.focusY * factor,
+    width: chart.width * factor,
+    height: chart.height * factor,
+    nodes: chart.nodes.map((n) => ({ ...n, x: n.x * factor, y: n.y * factor, size: factor })),
+  } as T
 }

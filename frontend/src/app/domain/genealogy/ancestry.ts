@@ -1,3 +1,4 @@
+import { orientCouples } from './couple-order.ts'
 import { asOccurrence, expandPedigree } from './occurrences.ts'
 import type { Person } from '../person'
 import { positionRows } from './layout.ts'
@@ -190,13 +191,16 @@ export function ancestry(
     below,
     descendants,
   })
-  return {
-    ...chart,
-    nodes: chart.nodes.map((node) => asOccurrence(node, originals)),
-    overflow,
-    highest,
-    available,
-    below,
-    cycle,
-  }
+  return orientCouples(
+    {
+      ...chart,
+      nodes: chart.nodes.map((node) => asOccurrence(node, originals)),
+      overflow,
+      highest,
+      available,
+      below,
+      cycle,
+    },
+    root.id,
+  )
 }

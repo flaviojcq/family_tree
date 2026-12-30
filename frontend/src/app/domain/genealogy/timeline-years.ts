@@ -7,6 +7,19 @@ export const birthYear = (node: TreeOccurrence) => yearOf(node.person)
 
 type Relative = { id: string; parents: string[]; children: string[]; year: number | null }
 
+// Read only recorded births so an estimated year cannot pass from one union to another.
+function partnerYears(people: Person[], visible: Set<string>) {
+  const recorded = new Map(people.map((p) => [p.id, yearOf(p)]))
+  const partners = new Map<string, string[]>()
+  for (const p of people) partners.set(p.id, [...(p.partners ?? [])])
+  for (const p of people) for (const id of p.partners ?? []) partners.get(id)?.push(p.id)
+  return (person: Person) => {
+    const dated = partners.get(person.id)?.filter((id) => recorded.get(id))
+    const id = dated?.find((id) => visible.has(id)) ?? dated?.[0]
+    return id ? (recorded.get(id) ?? null) : null
+  }
+}
+
 // Resolve an entire layer before using its dates, independently of import order.
 function propagate(index: Map<string, Relative>, today: number, direction: 'parents' | 'children') {
   const upward = direction === 'parents'
@@ -42,12 +55,26 @@ function resolveFamily(index: Map<string, Relative>, today: number) {
 export function timelineYears(nodes: TreeOccurrence[], today: number, people?: Person[]) {
   const index = new Map<string, Relative>()
   const key = (n: TreeOccurrence) => (people ? n.person.id : n.key)
+  const partnerYear = partnerYears(
+    people ?? nodes.map((n) => n.person),
+    new Set(nodes.map((n) => n.person.id)),
+  )
   if (people) {
     for (const p of people)
-      index.set(p.id, { id: p.id, parents: p.parents, children: [], year: yearOf(p) })
+      index.set(p.id, {
+        id: p.id,
+        parents: p.parents,
+        children: [],
+        year: yearOf(p) ?? partnerYear(p),
+      })
   } else {
     for (const n of nodes)
-      index.set(n.key, { id: n.key, parents: n.parentKeys, children: [], year: birthYear(n) })
+      index.set(n.key, {
+        id: n.key,
+        parents: n.parentKeys,
+        children: [],
+        year: birthYear(n) ?? partnerYear(n.person),
+      })
   }
   resolveFamily(index, today)
   const levels = [...new Set(nodes.map((n) => n.y))].sort((a, b) => b - a)

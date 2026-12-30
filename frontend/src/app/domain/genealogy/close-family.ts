@@ -23,14 +23,11 @@ function parentKeys(pair: Person[], kids: Person[]) {
 
 export function closeFamily(p: Person, kids: Person[], relatives: (ids: string[]) => Person[]) {
   const pair = [p, ...relatives(p.partners)]
-  const first = kids.find((k) => k.parents.includes(pair[1]?.id))
-  if (pair.length === 2) {
-    pair.sort(
-      (a, b) =>
-        parentOrder(a, b) ||
-        (first ? first.parents.indexOf(a.id) - first.parents.indexOf(b.id) : 0),
-    )
-  }
+  const first = pair.length === 2 ? kids.find((k) => k.parents.includes(pair[1].id)) : undefined
+  pair.sort(
+    (a, b) =>
+      parentOrder(a, b) || (first ? first.parents.indexOf(a.id) - first.parents.indexOf(b.id) : 0),
+  )
   const gap = pairGap
   const spans = pair.map((person) => gap * Math.max(1, person.parents.length))
   const total = spans.reduce((a, b) => a + b, 0) + 24 * (pair.length - 1)

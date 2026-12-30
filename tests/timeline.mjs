@@ -75,3 +75,25 @@ test('la date des enfants est prioritaire et une boucle sans date reste finie', 
   assert.deepEqual(positions(people).slice(0, 3), [1940, 1970, 1995])
   assert.ok(positions(people).every(Number.isFinite))
 })
+
+test('la frise aligne les conjoints avant le calcul des 25 ans et respecte une date retrouvée', () => {
+  const spouse = { id: 'a', birth: '', parents: [], partners: ['b'] }
+  const partner = { id: 'b', birth: '14 MAR 1842', parents: [], partners: ['a'] }
+  const child = { id: 'c', birth: '1879', parents: ['a', 'b'] }
+  const family = [spouse, partner, child]
+  assert.deepEqual(positions(family), [1842, 1842, 1879])
+  assert.equal(spouse.birth, '')
+  assert.deepEqual(positions(family, [spouse, child]), [1842, 1879])
+  spouse.birth = '1847'
+  assert.deepEqual(positions(family), [1847, 1842, 1879])
+})
+
+test('une union sans enfant utilise en priorité le conjoint visible dont la naissance est connue', () => {
+  const people = [
+    { id: 'a', birth: '', parents: [], partners: ['b', 'c'] },
+    { id: 'b', birth: '1842', parents: [] },
+    { id: 'c', birth: '1850', parents: [] },
+  ]
+  assert.deepEqual(positions(people), [1842, 1842, 1850])
+  assert.deepEqual(positions(people, [people[0], people[2]]), [1850, 1850])
+})

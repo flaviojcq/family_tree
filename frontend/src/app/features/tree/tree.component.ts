@@ -1,3 +1,10 @@
+import { spaceColumns } from '../../domain/genealogy/square-spacing'
+import { squareLinks } from '../../domain/genealogy/square-links'
+import { AppearanceComponent } from './appearance.component'
+import { AppearanceStore } from '../../application/appearance.store'
+import { accent, avatarColor, ink } from '../../domain/appearance'
+import { portraits } from './portraits'
+import { sizeChart } from './tree-navigation'
 import { birthYear, timelineLayout, timelineLinks } from '../../domain/genealogy/timeline'
 import {
   Component,
@@ -9,12 +16,13 @@ import {
   viewChild,
 } from '@angular/core'
 import type { ElementRef } from '@angular/core'
+import { hiddenRelatives, type HiddenRelatives } from '../../domain/genealogy/hidden-relatives'
 import { closeFamily } from '../../domain/genealogy/close-family'
 import { familyLinks, lineagePath } from '../../domain/genealogy/links'
 import {
   cardWidth,
   halfHeight,
-  cardScale,
+  nodeScale,
   sideWidth,
   sideHeight,
 } from '../../domain/genealogy/geometry'
@@ -22,12 +30,13 @@ import { groupOccurrences } from '../../domain/genealogy/occurrences'
 import type { TreeOccurrence } from '../../domain/genealogy/occurrences'
 import { ancestry } from '../../domain/genealogy/ancestry'
 import { years, nameParts, type Person } from '../../domain/person'
-import { initials, color } from '../../domain/presentation'
+import { initials } from '../../domain/presentation'
 import { FamilyStore } from '../../application/family.store'
 import { TreeViewportComponent } from './tree-viewport.component'
 @Component({
-  imports: [TreeViewportComponent],
+  imports: [TreeViewportComponent, AppearanceComponent],
   host: {
+    '[attr.data-background]': 'style().background',
     '(document:pointerdown)': 'dismissFilters($event)',
     '(document:focusin)': 'dismissFilters($event)',
   },
@@ -47,6 +56,13 @@ export class TreeComponent {
   readonly groups = computed(() => groupOccurrences(this.chart().nodes))
   private readonly viewport = viewChild.required(TreeViewportComponent)
   private readonly occurrences = computed(() => new Map(this.chart().nodes.map((n) => [n.key, n])))
+  readonly branches = computed(() => hiddenRelatives(this.people(), this.groups()))
+  explore(person: Person, branch: HiddenRelatives) {
+    this.hover.set(null)
+    this.copies.set(null)
+    if (!branch.ancestorsOnly) this.mode.set('cousins')
+    this.openTree(person)
+  }
   nextOccurrence(node: TreeOccurrence) {
     const group = this.groups().get(node.person.id)!
     const next = group[(group.indexOf(node) + 1) % group.length]
@@ -61,7 +77,7 @@ export class TreeComponent {
   }
   readonly showPerson = output<Person>()
   readonly initials = initials
-  readonly color = color
+
   inspect(p: Person) {
     this.hover.set(null)
     this.showPerson.emit(p)
@@ -84,7 +100,22 @@ export class TreeComponent {
     if (id) visit(id)
     return seen
   })
-  readonly cardScale = cardScale
+  readonly nodeScale = nodeScale
+  readonly appearance = inject(AppearanceStore)
+  readonly style = this.appearance.options
+  readonly factor = this.appearance.factor
+  readonly photos = portraits(
+    this.store,
+    computed(() => this.style().photos),
+    this.groups,
+  )
+  readonly accent = accent
+  readonly avatarColor = avatarColor
+  readonly ink = ink
+  readonly axis = computed(() => {
+    const axis = this.projection()?.axis
+    return axis ? { ...axis, factor: this.factor() } : undefined
+  })
   readonly cardWidth = cardWidth
   readonly cardHeight = 2 * halfHeight
   readonly sideWidth = sideWidth
@@ -106,16 +137,35 @@ export class TreeComponent {
         )
       : null,
   )
-  readonly chart = computed(() => ({ ...this.base(), ...this.projection() }))
-  private readonly families = computed(() => familyLinks(this.base().nodes, this.focus()))
-  links = computed(() =>
-    (this.timeline() ? timelineLinks(this.chart().nodes, this.families()) : this.families()).map(
-      (link) => ({
-        ...link,
-        outline: [link.trunk, ...link.arms.map((a) => a.d)].join(' '),
-      }),
-    ),
+  private readonly layout = computed(() =>
+    sizeChart({ ...this.base(), ...this.projection() }, this.factor()),
   )
+  readonly linkStyle = computed(() => this.style().link)
+  private readonly families = computed(() => {
+    const links = familyLinks(
+      this.timeline() ? this.base().nodes : this.layout().nodes,
+      this.focus(),
+      this.timeline() ? 'curved' : this.linkStyle(),
+    )
+    return this.timeline() ? timelineLinks(this.layout().nodes, links, this.linkStyle()) : links
+  })
+  readonly chart = computed(() => {
+    const chart = this.layout()
+    return this.linkStyle() === 'square'
+      ? spaceColumns(chart, this.families(), this.focus().id)
+      : chart
+  })
+  links = computed(() => {
+    const chart = this.chart()
+    const links =
+      chart === this.layout()
+        ? this.families()
+        : squareLinks(chart.nodes, this.families(), this.timeline())
+    return links.map((link) => ({
+      ...link,
+      outline: [link.trunk, ...link.arms.map((a) => a.d)].join(' '),
+    }))
+  })
   readonly visibleLinks = computed(() => {
     const links = this.links()
     if (!this.hover()) return links

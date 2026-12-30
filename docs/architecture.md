@@ -31,7 +31,17 @@ Une `TreeOccurrence` référence la fiche `Person` d’origine. Sa clé graphiqu
 
 En mode déployé, chaque chemin ascendant est parcouru jusqu’à la profondeur choisie. Les branches latérales restent attachées à la première occurrence disponible. Une boucle de filiation provoque un avertissement et conserve le mode groupé. Au-delà de 2 000 occurrences supplémentaires, le moteur revient également au mode groupé pour borner la consommation mémoire.
 
-Le placement commence par l’ordre des naissances. Le module `branch-spacing.ts` espace les couples et les fratries sans déplacer un conjoint isolément. Si des segments horizontaux se recouvrent, le moteur compare deux variantes supplémentaires. Il conserve l’ordre chronologique à score égal. Le score de `placement-quality.ts` estime les conflits de raccordements horizontaux, sans garantir l’absence de tout croisement. Chaque intervalle entre générations utilise une seule hauteur de raccordement. Les liens sont dessinés avec un liseré pour distinguer les croisements.
+Le placement commence par l’ordre des naissances. Le module `branch-spacing.ts` espace les couples et les fratries sans déplacer un conjoint isolément. Si des segments horizontaux se recouvrent, le moteur compare deux variantes supplémentaires. Il conserve l’ordre chronologique à score égal. Le score de `placement-quality.ts` estime les conflits de raccordements horizontaux, sans garantir l’absence de tout croisement. Chaque intervalle entre générations utilise une seule hauteur de raccordement. Dans toutes les vues, les liens vers les enfants utilisent au choix des courbes de Bézier cubiques ou des segments à angles droits avec un liseré pour distinguer les croisements. Hors frise, les liens longs empruntent un passage vertical libre à chaque génération intermédiaire.
+
+En mode angles droits, `square-links.ts` calcule le point commun des parents et une seule barre par groupe d’enfants ayant les mêmes parents visibles. Chaque enfant reçoit uniquement une descente verticale depuis cette barre. Le survol limite la barre au trajet sélectionné. Dans la frise, la barre est placée avant le bord supérieur de la première carte enfant en évitant autant que possible les autres cartes et les barres voisines. Si la chronologie est incohérente, les dates sont conservées et la barre peut passer au-dessus des parents.
+
+Le module `square-spacing.ts` réserve une colonne pour chaque descente en décalant les cartes vers la droite. La largeur et le point de centrage suivent ces décalages. La mini-carte utilise les mêmes positions et les mêmes chemins que la vue principale.
+
+## Apparence
+
+Le panneau `appearance.component` modifie les options de `AppearanceStore` indépendamment des filtres généalogiques. Le thème s’applique à la racine de l’application. La taille des cartes est appliquée aux coordonnées, aux dimensions des cartes et à l’échelle de la frise. Les liaisons et la mini-carte utilisent cette même géométrie.
+
+Les options restent en mémoire ou, sur demande, dans la clé locale `racines.appearance`. Le fichier familial ne contient aucun réglage visuel. Le module `portraits.ts` charge à la demande la première image d’un événement individuel intitulé « Portrait » et libère les URL temporaires en quittant la vue.
 
 ## Contrat local
 

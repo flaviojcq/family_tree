@@ -1,0 +1,143 @@
+app-root.dark {
+  color-scheme: dark;
+  --canvas: #13231f;
+  --surface: #20352f;
+  --ink: #e0eee6;
+  --line: #426056;
+  --dots: #39504a;
+  --selection: #31634f;
+  --selection-line: #8ddab3;
+  --grid: #263f37;
+  --muted: #b2ccc1;
+  background: #182b26;
+  color: var(--ink);
+}
+app-root.dark header svg {
+  fill: #8fd7b6;
+}
+app-root.dark :is(header, aside, footer, article, .kin, .when, .stats, .directory-panel) {
+  border-color: var(--line);
+}
+app-root.dark
+  :is(
+    button,
+    input,
+    dialog,
+    select,
+    textarea,
+    .floating,
+    .tools,
+    tree-minimap,
+    .import-review,
+    family-journal article
+  ) {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+app-root.dark :is(.switch, .year, .badge, .chip, .who, .bar button, .review-filter, .panel .reset) {
+  background: #304d43;
+  color: var(--ink);
+}
+app-root.dark :is(family-journal, .paper-header) {
+  background: var(--canvas);
+}
+app-root.dark
+  :is(
+    h1,
+    h2,
+    .bar small,
+    .stats,
+    .date,
+    .when,
+    .place,
+    .eyebrow,
+    small,
+    footer,
+    .tools output,
+    .card small
+  ) {
+  color: var(--muted);
+}
+app-root.dark :is(.bar h1, .bar button, h1, h2) {
+  color: var(--ink);
+}
+app-root.dark
+  :is(button:hover, summary:hover, nav button.active, .switch button[aria-pressed='true']) {
+  background: #36584c;
+  color: white;
+}
+app-root.dark
+  :is(
+    button.primary,
+    .chosen,
+    .year.active,
+    button[aria-pressed='true'],
+    details[open] summary,
+    button.branch,
+    button.timeline-toggle[aria-pressed='true']
+  ) {
+  background: #28634f;
+  color: white;
+  border-color: #86c5a8;
+}
+app-root.dark .card.chosen {
+  outline-color: #80bf9f;
+}
+app-root.dark .card.undated {
+  border-color: #9ebbad;
+}
+app-root.dark .card.chosen small {
+  color: white;
+}
+app-root.dark .guide {
+  border-color: #8ebca033;
+}
+app-root.dark .guide.active {
+  border-color: #8ebca088;
+}
+app-root.dark .occurrence {
+  background: #985322;
+  color: white;
+}
+app-root.dark .lineage {
+  stroke: #89e4ba;
+  fill: #89e4ba;
+}
+app-root.dark tree-minimap .window {
+  stroke: #8ddab3;
+}
+app-root.dark .map rect:not(.window) {
+  fill: #79ae95;
+}
+app-root.dark :is(.notice, .evidence, .review-filter:not(:disabled), [role='alert']) {
+  background: #483a28;
+  color: #ffddab;
+}
+app-root.dark tree-appearance button[aria-pressed='true'] {
+  background: #31634f;
+  color: #fff;
+  border-color: #8ddab3;
+  box-shadow: none;
+}
+
+app-root.dark h2 small {
+  color: var(--ink);
+  background: #304d43;
+}
+app-root.dark [treeControls] .bar button,
+app-root.dark [treeControls] button.timeline-toggle[aria-pressed='false'] {
+  background: var(--surface);
+  color: var(--ink);
+}
+app-root.dark .tools button:hover,
+app-root.dark [treeControls] .switcher button:hover {
+  background: #36584c;
+  color: white;
+}
+app-root.dark .tools button:active {
+  background: #31634f;
+}
+app-root.dark .directory-panel input::placeholder {
+  color: var(--muted);
+}

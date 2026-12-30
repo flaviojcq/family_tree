@@ -1,0 +1,151 @@
+@let s = options();
+<button
+  #brush
+  class="brush"
+  title="Personnaliser l’arbre"
+  aria-label="Personnaliser l’arbre"
+  [attr.aria-expanded]="open()"
+  aria-controls="appearance"
+  (click)="open.set(!open())"
+>
+  <svg
+    width="23"
+    height="23"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path
+      d="M9 14 18.5 3.5Q21 1 22 3.5Q22.5 5 20 7L12 16M9 14Q5 13 4 17Q3.5 20 2 21Q11 23 12 16Z"
+    />
+    <path d="m12 11 3 3" />
+  </svg>
+</button>
+<section id="appearance" aria-label="Apparence de l’arbre" [hidden]="!open()">
+  <div class="head">
+    <h2>Apparence</h2>
+    <button class="close-panel" aria-label="Fermer la personnalisation" (click)="close()">×</button>
+  </div>
+  <div class="scroll">
+    <div class="link-options" role="group" aria-label="Style des liaisons">
+      <strong>Style des liaisons</strong>
+      <button [attr.aria-pressed]="s.link === 'curved'" (click)="store.change({ link: 'curved' })">
+        <svg width="48" height="22" viewBox="0 0 48 22" aria-hidden="true">
+          <path d="M24 1v3C24 12 5 10 5 20M24 4C24 12 43 10 43 20" />
+        </svg>
+        Courbes
+      </button>
+      <button [attr.aria-pressed]="s.link === 'square'" (click)="store.change({ link: 'square' })">
+        <svg width="48" height="22" viewBox="0 0 48 22" aria-hidden="true">
+          <path d="M24 1V10M5 20V10H43V20" />
+        </svg>
+        Angles droits
+      </button>
+    </div>
+
+    <h3>Taille des cartes</h3>
+    <div class="choices" role="group" aria-label="Taille des cartes">
+      @for (size of sizes; track size) {
+        <button [attr.aria-pressed]="s.size === size" (click)="store.change({ size })">
+          {{ size }}
+        </button>
+      }
+    </div>
+    <h3>Informations affichées</h3>
+    <div class="checks">
+      @for (field of info; track field) {
+        <label
+          ><input type="checkbox" [checked]="s[field]" (change)="toggle(field)" />{{
+            fields[field]
+          }}</label
+        >
+      }
+    </div>
+    @if (s.photos) {
+      <p>
+        Ajoute une image à un événement individuel intitulé « Portrait » pour remplacer les
+        initiales.
+      </p>
+    }
+    <h3>Distinction hommes / femmes</h3>
+    <div class="checks">
+      @for (marker of distinctions; track marker) {
+        <label
+          ><input type="checkbox" [checked]="s[marker]" (change)="toggle(marker)" />{{
+            markers[marker]
+          }}</label
+        >
+      }
+      <button
+        class="none"
+        (click)="
+          store.change({ avatar: false, colors: false, stripe: false, symbol: false, shape: false })
+        "
+      >
+        Aucune
+      </button>
+    </div>
+    <div class="palette">
+      <label
+        >Palette
+        <select #palette [value]="s.palette" (change)="selectPalette(palette.selectedIndex)">
+          @for (item of palettes; track item) {
+            <option [value]="item" [selected]="item === s.palette">{{ item }}</option>
+          }
+        </select></label
+      >
+      @for (c of pair(s); track $index) {
+        <label
+          >{{ $first ? 'Homme' : 'Femme' }}
+          @if (s.palette === 'Personnalisée') {
+            <input
+              #paint
+              type="color"
+              [value]="c"
+              (input)="store.change($first ? { male: paint.value } : { female: paint.value })"
+            />
+          } @else {
+            <span [style.background]="c"></span>
+          }
+        </label>
+      }
+    </div>
+    <h3>Fond de l’arbre</h3>
+    <div class="choices" role="group" aria-label="Fond de l’arbre">
+      @for (background of backgrounds; track background) {
+        <button
+          [attr.aria-pressed]="s.background === background"
+          (click)="store.change({ background })"
+        >
+          {{ background }}
+        </button>
+      }
+    </div>
+    <h3>Thème de l’application</h3>
+    <div class="choices" role="group" aria-label="Thème">
+      @for (theme of themes; track theme) {
+        <button [attr.aria-pressed]="s.theme === theme" (click)="store.change({ theme })">
+          {{ theme }}
+        </button>
+      }
+    </div>
+    <label class="remember"
+      ><input
+        type="checkbox"
+        [checked]="s.remember"
+        (change)="store.change({ remember: !s.remember })"
+      />Mémoriser sur cet appareil</label
+    >
+    @if (store.error()) {
+      <p role="alert">Stockage indisponible. Le choix reste temporaire.</p>
+    }
+  </div>
+  <div class="foot">
+    <button (click)="store.reset()">Style d’origine</button
+    ><button class="primary" (click)="close()">Terminé</button>
+  </div>
+</section>

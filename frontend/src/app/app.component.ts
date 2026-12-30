@@ -1,3 +1,4 @@
+import { AppearanceStore } from './application/appearance.store'
 import { Component, ChangeDetectionStrategy, inject, afterNextRender, signal } from '@angular/core'
 import { JournalComponent } from './features/history/journal.component'
 import { FamilyStore } from './application/family.store'
@@ -8,10 +9,11 @@ import { ProfileComponent } from './features/people/profile.component'
   selector: 'app-root',
   imports: [DirectoryComponent, TreeComponent, ProfileComponent, JournalComponent],
   templateUrl: './app.component.html',
-  host: { '(window:beforeunload)': 'protectChanges($event)' },
+  host: { '[class.dark]': 'appearance.dark()', '(window:beforeunload)': 'protectChanges($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
+  readonly appearance = inject(AppearanceStore)
   readonly journal = signal(false)
   readonly directoryOpen = signal(true)
   readonly store = inject(FamilyStore)

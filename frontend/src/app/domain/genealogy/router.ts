@@ -1,4 +1,13 @@
-import { type Card, cardScale, radius, halfHeight } from './geometry.ts'
+import { type Card, nodeScale, radius, halfHeight } from './geometry.ts'
+
+export type LinkStyle = 'curved' | 'square'
+
+// Vertical tangents keep the branches aligned with both cards.
+export function connector(x: number, y: number, endX: number, endY: number) {
+  const mid = (y + endY) / 2
+  return ` C${x} ${mid} ${endX} ${mid} ${endX} ${endY}`
+}
+
 // Horizontal motion is confined to the space between generations.
 // For a link spanning several rows, cross each row in a clear vertical lane.
 export function makeRouter(nodes: Card[]) {
@@ -16,15 +25,13 @@ export function makeRouter(nodes: Card[]) {
     }
     return x
   }
-  const bounds = new Map(levels.map((y) => [y, halfHeight * cardScale(rows.get(y)![0].level)]))
+  const bounds = new Map(levels.map((y) => [y, halfHeight * nodeScale(rows.get(y)![0])]))
   function route(x: number, y: number, endX: number, endY: number) {
     let path = 'M' + x + ' ' + y
     let px = x,
       py = y
     function bend(toX: number, toY: number) {
-      const mid = (py + toY) / 2
-      if (px !== toX) path += ' V' + mid + ' H' + toX
-      path += ' V' + toY
+      path += px === toX ? ` V${toY}` : connector(px, py, toX, toY)
       px = toX
       py = toY
     }
@@ -39,5 +46,5 @@ export function makeRouter(nodes: Card[]) {
     bend(endX, endY)
     return path
   }
-  return { route, bounds, levels }
+  return { route, bounds }
 }

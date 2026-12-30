@@ -24,6 +24,7 @@ import { TreeMinimapComponent } from './tree-minimap.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreeViewportComponent {
+  readonly factor = input(1)
   readonly hoveredYear = input<number | null>()
   readonly axis = input<TimeAxis>()
   readonly ticks = computed(() => {
@@ -43,9 +44,18 @@ export class TreeViewportComponent {
   }))
   private readonly destroy = inject(DestroyRef)
   private readonly size = signal({ width: 1, height: 1 })
-  private readonly mode = linkedSignal<'auto' | 'fit' | Camera>(() => {
-    this.chart()
-    return 'auto'
+  private readonly mode = linkedSignal<
+    { chart: TreeChart; factor: number },
+    'auto' | 'fit' | Camera
+  >({
+    source: () => ({ chart: this.chart(), factor: this.factor() }),
+    computation: ({ factor }, previous) => {
+      if (!previous || previous.source.factor === factor || typeof previous.value === 'string')
+        return 'auto'
+      const ratio = factor / previous.source.factor
+      const { x, y, zoom } = previous.value
+      return { x: x * ratio, y: y * ratio, zoom }
+    },
   })
   readonly camera = computed<Camera>(() => {
     const state = this.mode()
@@ -55,7 +65,13 @@ export class TreeViewportComponent {
     const offset = (this.inset() - this.topInset()) / 2
     if (state === 'fit')
       return { x: chart.width / 2, y: chart.height / 2 + offset / ratio, zoom: ratio }
-    const zoom = Math.max(0.65, ratio)
+    const zoom = Math.max(
+      0.65,
+      fitRatio(
+        { width: chart.width / this.factor(), height: chart.height / this.factor() },
+        this.usable(),
+      ),
+    )
     return {
       x: chart.width * zoom <= this.size().width ? chart.width / 2 : chart.center,
       y:

@@ -138,7 +138,8 @@ test('jonction centrale, fratrie et demi-frère', () => {
   assert.deepEqual(couple.arms.map((a) => a.id).sort(), ['1', '4'])
   for (const arm of couple.arms) {
     const child = nodes.find((n) => n.person.id === arm.id)
-    assert.ok(arm.d.startsWith('M' + child.x + ' ' + couple.split + ' V'))
+    assert.ok(arm.d.startsWith(`M${couple.x} ${couple.split} `))
+    if (child.x !== couple.x) assert.ok(arm.d.includes(` C${couple.x} `))
   }
   assert.deepEqual(
     family.find((g) => g.parents.length === 1).arms.map((a) => a.id),
@@ -202,7 +203,7 @@ test('un lien long contourne la carte de la génération intermédiaire', () => 
   ]
   const [link] = familyLinks(nodes, nodes[2].person)
   const route = link.arms[0].d
-  const match = route.match(/ H([\d.]+) V([\d.]+) V([\d.]+)/)
+  const match = route.match(/ C[\d.]+ [\d.]+ [\d.]+ [\d.]+ ([\d.]+) ([\d.]+) V([\d.]+)/)
   assert.ok(match)
   assert.ok(Math.abs(+match[1] - 320) > 92)
   assert.ok(+match[2] < 330 - 74 && +match[3] > 330 + 74)
@@ -326,7 +327,7 @@ test('asymmetric pedigree reserves the empty branch even with cousins', () => {
       assert.ok(find(id).x - 92 * cardScale(find(id).level) > center)
     for (const link of familyLinks(nodes, data[0])) {
       for (const path of [link.trunk, ...link.arms.map((a) => a.d)])
-        assert.match(path, /^[MHV0-9. -]+$/)
+        assert.match(path, /^[MCHV0-9. -]+$/)
     }
   }
   assert.equal(cardScale(0), 1)

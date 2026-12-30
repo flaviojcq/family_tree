@@ -1,6 +1,7 @@
 <tree-viewport
   [hoveredYear]="hoveredYear()"
-  [axis]="projection()?.axis"
+  [axis]="axis()"
+  [factor]="factor()"
   [chart]="chart()"
   [links]="links()"
 >
@@ -179,7 +180,7 @@
         stroke-linecap="round"
         stroke-linejoin="miter"
       >
-        <path [attr.d]="link.outline" stroke="#f6f7f2" stroke-width="8" fill="none" />
+        <path [attr.d]="link.outline" stroke="var(--canvas,#f6f7f2)" stroke-width="8" fill="none" />
         <path [attr.d]="link.outline" fill="none" />
         @if (link.parents.length > 1) {
           <circle [attr.cx]="link.x" [attr.cy]="link.jointY" r="3.5" />
@@ -192,11 +193,24 @@
   </svg>
   @for (n of chart().nodes; track n.key) {
     @let count = groups().get(n.person.id)!.length;
-    @let scale = cardScale(n.level);
+    @let scale = nodeScale(n);
+    @let s = style();
+    @let sex = n.person.sex;
+    @let photo = photos().get(n.person.id);
+    @let bg = avatarColor(n.person, s);
+    @let avatar = photo || !n.side || s.avatar || s.colors || (!s.given && !s.surname);
+    @let parts = names().get(n.person.id)!;
     <button
       class="card"
       [class.undated]="timeline() && !birthYear(n)"
-      [style.--generation-scale]="cardScale(n.level)"
+      [style.--generation-scale]="scale"
+      [class.decorated]="s.stripe"
+      [class.shaped]="s.shape"
+      [class.with-avatar]="avatar"
+      [class.detailed]="s.place"
+      [attr.data-sex]="sex"
+      [style.--accent]="accent(n.person, s)"
+      [attr.aria-label]="n.person.name + ' · ' + years(n.person)"
       [class.side]="n.side"
       [style.width.px]="n.side ? sideWidth : cardWidth"
       [style.height.px]="n.side ? sideHeight : cardHeight"
@@ -220,16 +234,74 @@
           >⚠</span
         >
       }
-      @if (!n.side) {
-        <i [style.background]="color(n.person)">{{ initials(n.person) }}</i>
+      @if (avatar) {
+        <i
+          [class.avatar-shape]="s.avatar"
+          [style.background]="bg"
+          [style.color]="s.colors ? ink(bg) : null"
+        >
+          {{ initials(n.person) }}
+          @if (photo) {
+            <img [src]="photo" alt="" (error)="$any($event.target).hidden = true" />
+          }
+        </i>
       }
-      @let parts = names().get(n.person.id)!;
-      <b
-        ><span class="given">{{ parts.given }}</span
-        >&ngsp;<span class="surname">{{ parts.surname }}</span></b
-      >
-      <small>{{ timeline() && !birthYear(n) ? 'Naissance inconnue' : years(n.person) }}</small>
+      @if (s.symbol && (sex === 'M' || sex === 'F')) {
+        <span class="sex-symbol" [attr.aria-label]="sex === 'M' ? 'Homme' : 'Femme'">{{
+          sex === 'M' ? '♂' : '♀'
+        }}</span>
+      }
+      @if (s.given || s.surname) {
+        <b>
+          @if (s.given) {
+            <span class="given">{{ parts.given }}</span>
+          }
+          @if (s.surname) {
+            <span class="surname">{{ parts.surname || (!s.given ? n.person.name : '') }}</span>
+          }
+        </b>
+      }
+      @if (s.dates) {
+        <small>{{ timeline() && !birthYear(n) ? 'Naissance inconnue' : years(n.person) }}</small>
+      }
+      @if (s.place && n.person.place) {
+        <small class="birth-place" [title]="n.person.place">{{ n.person.place }}</small>
+      }
     </button>
+    @if (branches().get(n.person.id); as branch) {
+      @let label =
+        'Voir l’arbre de ' +
+        n.person.name +
+        ' · ' +
+        branch.count +
+        (branch.count === 1 ? ' proche hors de la vue' : ' proches hors de la vue');
+      <button
+        class="branch"
+        [class.faded]="hover() && !highlighted().has(n.key)"
+        [style.left.px]="n.x + ((n.side ? sideWidth : cardWidth) * scale) / 2 - 13"
+        [style.top.px]="n.y + ((n.side ? sideHeight : cardHeight) * scale) / 2 - 8"
+        [title]="label"
+        [attr.aria-label]="label"
+        (click)="explore(n.person, branch)"
+      >
+        <svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 8v1q0 3 3 3h8q3 0 3-3V8M12 12v4" />
+          <rect x="1.8" y="3" width="6.4" height="5" rx="1.5" />
+          <rect x="15.8" y="3" width="6.4" height="5" rx="1.5" />
+          <rect x="8" y="16" width="8" height="5.5" rx="1.5" fill="#bce2cc" />
+        </svg>
+      </button>
+    }
     @if (count > 1) {
       <button
         class="occurrence"
@@ -255,3 +327,5 @@
     }
   }
 </tree-viewport>
+
+<tree-appearance />

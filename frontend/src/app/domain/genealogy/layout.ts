@@ -184,7 +184,10 @@ function renderChart(
 function coordinates({ base, scale, pitch }: Pedigree) {
   const position = new Map<string, number>()
   function record(block: Block) {
-    block.members.forEach((p, j) =>
+    // Keep the relative first for anchoring and sibling order. Only the
+    // displayed slots within this union follow the order of the parents.
+    const slots = [...block.members].sort(parentOrder)
+    slots.forEach((p, j) =>
       position.set(
         p.id,
         block.x + (j - (block.members.length - 1) / 2) * pitch(p) * scale(block.level),
@@ -217,6 +220,7 @@ function candidate(input: LayoutInput, strategy: 'birth' | 'spread' | 'anchored'
   alignAnchors(blocks, fixed, constraints)
   for (let d = highest; d >= 0; d--) fitRow(d, true)
 
+  for (const row of blocks) for (const block of row) block.members.sort(parentOrder)
   separateBranches(blocks, position)
   return renderChart(input, position, full, scale)
 }
