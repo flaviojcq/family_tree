@@ -1,3 +1,7 @@
+import { JournalImageComponent } from '../history/journal-image.component'
+import { years } from '../../domain/person'
+import { AppearanceStore } from '../../application/appearance.store'
+import { attachment } from '../../infrastructure/documents'
 import { compareBirths } from '../../domain/genealogy/birth-order'
 import type { ElementRef } from '@angular/core'
 import {
@@ -17,12 +21,57 @@ import { TimelineComponent } from '../history/timeline.component'
 
 @Component({
   selector: 'person-profile',
-  imports: [EventEditorComponent, TimelineComponent],
+  imports: [JournalImageComponent, EventEditorComponent, TimelineComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileComponent {
+  readonly path = computed(() => this.store.kinship().path(this.id()))
+  readonly years = years
+  readonly appearance = inject(AppearanceStore)
+  readonly photo = computed(() =>
+    this.portrait()?.documents.find((d) => d.type.startsWith('image/')),
+  )
+  readonly portrait = computed(() =>
+    this.store
+      .events()
+      .find(
+        (e) =>
+          e.personIds.length === 1 &&
+          e.personIds[0] === this.id() &&
+          e.title.trim().toLowerCase() === 'portrait' &&
+          e.documents.some((d) => d.type.startsWith('image/')),
+      ),
+  )
+  async setPhoto(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || !file.type.startsWith('image/')) return
+    try {
+      const doc = attachment(file)
+      const previous = this.portrait()
+      const event: LifeEvent = previous ?? {
+        id: crypto.randomUUID(),
+        title: 'Portrait',
+        category: 'other',
+        date: '',
+        story: '',
+        place: '',
+        personIds: [this.id()],
+        documents: [],
+      }
+      await this.store.commit(
+        previous,
+        { ...event, documents: [doc, ...event.documents] },
+        new Map([[doc.id, file]]),
+      )
+      this.appearance.change({ photos: true })
+    } catch (e) {
+      this.photoError.set((e as Error).message)
+    }
+  }
+  readonly photoError = signal('')
   readonly store = inject(FamilyStore)
   readonly openTree = output<Person>()
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('info')
@@ -46,6 +95,8 @@ export class ProfileComponent {
   readonly editor = signal<{ original?: LifeEvent } | null>(null)
   open(person: Person) {
     if (this.store.busy()) return
+    this.photoError.set('')
+    this.store.visit(person.id)
     this.id.set(person.id)
     this.editor.set(null)
     const dialog = this.dialog().nativeElement

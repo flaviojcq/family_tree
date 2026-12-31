@@ -11,35 +11,43 @@
       <button [attr.aria-pressed]="!journal()" (click)="journal.set(false)">Arbre</button>
       <button [attr.aria-pressed]="journal()" (click)="journal.set(true)">Journal familial</button>
     </div>
-    <span class="badge" role="status">{{
-      store.busy()
-        ? 'En cours…'
-        : store.saved()
-          ? 'Arbre sauvegardé'
-          : store.dirty()
-            ? 'Modifications à exporter'
-            : 'Arbre en mémoire'
+    <span class="badge" [class.dirty]="store.dirty()" role="status">{{
+      store.demo()
+        ? 'Exemple · lecture seule'
+        : store.busy()
+          ? 'En cours…'
+          : store.saved()
+            ? 'Arbre sauvegardé'
+            : store.dirty()
+              ? 'Modifications à exporter en JSON'
+              : store.exported()
+                ? 'Téléchargement lancé'
+                : 'Fichier ouvert · session temporaire'
     }}</span>
   }
   <div class="actions">
-    @if (store.ready()) {
-      <button [disabled]="store.busy()" (click)="store.exportFile()">↓ Exporter JSON</button>
-      @if (store.source()) {
-        <button [disabled]="store.busy()" (click)="store.exportSource()">Source GEDCOM</button>
+    @if (store.demo()) {
+      <button (click)="journal.set(false); store.exitExample()">Quitter l’exemple</button>
+    } @else {
+      @if (store.ready()) {
+        <button [disabled]="store.busy()" (click)="store.exportFile()">↓ Exporter JSON</button>
+        @if (store.source()) {
+          <button [disabled]="store.busy()" (click)="store.exportSource()">Source GEDCOM</button>
+        }
       }
+      <button
+        class="primary"
+        [disabled]="store.busy()"
+        (click)="file.click()"
+        [title]="
+          store.local
+            ? 'Vérifier le fichier avant de modifier l’arbre local'
+            : 'Ouvrir pour cette session'
+        "
+      >
+        ↑ Importer
+      </button>
     }
-    <button
-      class="primary"
-      [disabled]="store.busy()"
-      (click)="file.click()"
-      [title]="
-        store.local
-          ? 'Vérifier le fichier avant de modifier l’arbre local'
-          : 'Ouvrir pour cette session'
-      "
-    >
-      ↑ Importer
-    </button>
     <input hidden #file type="file" accept=".ged,.gedcom,.json" (change)="load(file)" />
   </div>
 </header>
@@ -50,6 +58,25 @@
   <section class="import-review" aria-label="Aperçu de l’import">
     <strong>Vérifier l’import</strong>
     <p>{{ preview.label }}</p>
+    @if (range()) {
+      <p class="period">Années de naissance et de décès renseignées · {{ range() }}</p>
+    }
+    <label
+      >Commencer l’exploration avec
+      <select #start (change)="selected.set(start.value)">
+        <option value="">Personne de départ habituelle ou première fiche</option>
+        @for (p of candidates(); track p.id) {
+          <option [value]="p.id">
+            {{ p.name }} · {{ p.birth || 'année inconnue' }} · {{ p.place }}
+          </option>
+        }
+      </select></label
+    >
+    <small>{{
+      store.local
+        ? 'L’ouverture enregistre cet arbre sur cet ordinateur.'
+        : 'Le fichier reçu reste intact. Exporte une copie JSON après tes modifications.'
+    }}</small>
     @if (preview.archive.gedcom) {
       <p>Le texte GEDCOM est conservé dans le JSON. Les médias externes ne sont pas téléchargés.</p>
       @if (preview.tags.length) {
@@ -109,7 +136,13 @@
         (showPerson)="profile.open($event)"
       ></aside>
     </div>
-    <section familyTree #tree [hidden]="journal()" (showPerson)="profile.open($event)"></section>
+    <section
+      familyTree
+      #tree
+      (requestSearch)="search()"
+      [hidden]="journal()"
+      (showPerson)="profile.open($event)"
+    ></section>
     @if (journal()) {
       <family-journal (showPerson)="profile.open($event)" />
     }
@@ -117,9 +150,35 @@
   <person-profile #profile (openTree)="journal.set(false); tree.openTree($event)" />
 } @else if (!store.busy() && !store.pending()) {
   <section class="empty-tree">
-    <small>RACINES</small>
+    <svg class="welcome" viewBox="0 0 300 110" aria-hidden="true">
+      <path
+        d="M92 25H208M150 25V45Q150 55 140 55H55Q45 55 45 70M150 45Q150 55 160 55H245Q255 55 255 70M150 45V70"
+        fill="none"
+        stroke="#719786"
+        stroke-width="2"
+      />
+      @for (x of [92, 208, 45, 150, 255]; track x) {
+        <g [attr.transform]="'translate(' + x + ' ' + ($index < 2 ? 24 : 86) + ')'">
+          <rect
+            x="-32"
+            y="-20"
+            width="64"
+            height="40"
+            rx="11"
+            [attr.fill]="x === 150 ? '#205847' : '#fff'"
+            stroke="#c6d6cd"
+          />
+          <circle cy="-5" r="7" [attr.fill]="$even ? '#b8d8c6' : '#ebc48b'" />
+          <path d="M-15 9H15" stroke="#96b9a6" stroke-width="3" stroke-linecap="round" />
+        </g>
+      }
+    </svg>
+    <small>BIENVENUE DANS RACINES</small>
     <h1>Ton histoire familiale</h1>
-    <p>Ouvre un fichier GEDCOM de MyHeritage ou une archive JSON de Racines.</p>
+    <p>
+      Explore ta famille, génération après génération. Ouvre le fichier JSON reçu d’un proche ou un
+      fichier GEDCOM (.ged) exporté depuis un site de généalogie.
+    </p>
     <p>
       {{
         store.local
@@ -128,5 +187,22 @@
       }}
     </p>
     <button class="primary" (click)="file.click()">Choisir un fichier</button>
+    @if (!store.error()) {
+      <button (click)="store.discover()">Découvrir un arbre d’exemple</button>
+    }
+    <details>
+      <summary>Comment ça fonctionne ?</summary>
+      <p>
+        1. Choisis ton fichier et vérifie le résumé avant de l’ouvrir. Tes données restent sur ton
+        appareil.
+      </p>
+      <p>
+        2. Déplace l’arbre avec le doigt ou la souris. Ouvre une carte pour lire la fiche, et
+        utilise le pinceau pour choisir ton style.
+      </p>
+      <p>
+        3. Pour partager tes ajouts, clique sur « Exporter JSON » et conserve la nouvelle copie.
+      </p>
+    </details>
   </section>
 }

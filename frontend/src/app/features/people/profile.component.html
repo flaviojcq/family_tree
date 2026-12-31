@@ -3,6 +3,51 @@
     <button class="close" (click)="close()" [disabled]="store.busy()">Fermer</button>
     <small class="eyebrow">FICHE INDIVIDUELLE</small>
     <h2 id="profileName">{{ p.name }}</h2>
+    @if (photo(); as file) {
+      <journal-image [file]="file" />
+    }
+    <p class="bio">
+      {{ years(p) }}
+      @if (p.place) {
+        · {{ p.place }}
+      }
+    </p>
+    <div class="personal">
+      <button [attr.aria-pressed]="store.stars().includes(p.id)" (click)="store.star(p.id)">
+        {{ store.stars().includes(p.id) ? '★ Retirer des favoris' : '☆ Favori de la session' }}
+      </button>
+      @if (!store.demo() && !store.readOnly() && !editor()) {
+        <input
+          #portraitFile
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="setPhoto(portraitFile)"
+        />
+        <button [disabled]="store.busy()" (click)="portraitFile.click()">
+          {{ portrait() ? 'Changer le portrait' : 'Ajouter un portrait' }}
+        </button>
+        @if (portrait()) {
+          <button (click)="edit(portrait())">Gérer les photos</button>
+        }
+        @if (photoError()) {
+          <p role="alert">{{ photoError() }}</p>
+        }
+      }
+    </div>
+    @if (path().length && !editor()) {
+      <details class="path">
+        <summary>Voir le lien avec {{ store.home().name }}</summary>
+        <small>Un des trajets les plus courts, unions comprises</small>
+        <button (click)="open(store.home())">{{ store.home().name }}</button>
+        @for (step of path(); track step.id) {
+          → {{ step.relation }} ·
+          <button (click)="open(store.index().get(step.id)!)">
+            {{ store.index().get(step.id)?.name }}
+          </button>
+        }
+      </details>
+    }
     <div class="columns">
       <div class="history">
         @if (store.warnings().get(p.id); as warnings) {
@@ -17,7 +62,7 @@
             >
           </section>
         }
-        @if (!store.persistent()) {
+        @if (!store.persistent() && !store.demo() && !store.readOnly()) {
           <div class="notice">Modifications temporaires. Exporte le JSON avant de quitter.</div>
         }
         @if (editor(); as draft) {
@@ -25,7 +70,9 @@
         } @else {
           <div class="title">
             <h3>Au fil de sa vie</h3>
-            <button class="primary add" (click)="edit()">+ Ajouter un événement</button>
+            @if (!store.demo() && !store.readOnly()) {
+              <button class="primary add" (click)="edit()">+ Ajouter un événement</button>
+            }
           </div>
           <life-timeline [person]="p" (edit)="edit($event)" (inspect)="open($event)" />
         }

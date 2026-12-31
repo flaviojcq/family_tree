@@ -202,3 +202,69 @@ section[hidden] {
 .foot {
   flex: none;
 }
+
+section {
+  width: min(390px, calc(100% - 24px));
+}
+.swatch span {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+details {
+  margin-top: 10px;
+  border: 1px solid var(--line, #dbe6dd);
+  padding: 9px;
+  border-radius: 10px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details label,
+.named {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 8px 0;
+}
+details input[type='range'],
+details input[type='color'] {
+  width: 40%;
+}
+.named input,
+.named button:first-child {
+  width: auto;
+  flex: 1;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.swatch span {
+  border-radius: 50%;
+  margin-right: -3px;
+  vertical-align: middle;
+}
+.checks button[aria-pressed='true'] {
+  background: var(--selection, #e4f1e9);
+  border-color: #548570;
+}
+.presets button:first-child {
+  grid-column: span 2;
+}
+.scroll h3 {
+  margin-top: 16px;
+}
+@media (max-height: 550px) {
+  style-preview {
+    display: none;
+  }
+  .head,
+  .foot {
+    padding: 4px 8px;
+  }
+  section {
+    bottom: 4px;
+    max-height: calc(100% - 8px);
+  }
+}

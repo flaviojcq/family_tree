@@ -1,3 +1,5 @@
+import { familyPaths } from '../domain/genealogy/kinship'
+import { example } from './discovery'
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { reviewEvidence } from '../domain/evidence'
 import { planImport, enrich, summary } from './import-plan'
@@ -24,6 +26,33 @@ export class FamilyStore {
   readonly people = computed(() => this.evidence().people)
   readonly warnings = computed(() => this.evidence().warnings)
   readonly source = computed(() => this.archive().gedcom)
+  readonly session = signal(0)
+  readonly readOnly = signal(false)
+  readonly demo = signal(false)
+  readonly exported = signal(false)
+  readonly startId = signal('')
+  readonly home = computed(
+    () => this.index().get(this.favorite()) ?? this.index().get(this.startId()) ?? this.people()[0],
+  )
+  readonly kinship = computed(() => familyPaths(this.people(), this.home()?.id ?? ''))
+  readonly recent = signal<string[]>([])
+  readonly stars = signal<string[]>([])
+  visit(id: string) {
+    this.recent.update((list) => [id, ...list.filter((i) => i !== id)].slice(0, 20))
+  }
+  star(id: string) {
+    this.stars.update((list) => (list.includes(id) ? list.filter((i) => i !== id) : [id, ...list]))
+  }
+  discover() {
+    if (this.ready() || this.busy() || this.pending() || this.error()) return
+    this.demo.set(true)
+    this.show(example())
+  }
+  exitExample() {
+    if (!this.demo() || this.busy()) return
+    this.demo.set(false)
+    this.show(initialArchive([]))
+  }
   readonly dirty = signal(false)
   readonly ready = computed(() => this.people().length > 0)
   readonly pending = signal<
@@ -35,7 +64,7 @@ export class FamilyStore {
   readonly focus = computed(() => this.index().get(this.focusId()) ?? this.people()[0])
   readonly favorite = signal('')
   readonly busy = signal(false)
-  readonly saved = computed(() => this.local && this.ready())
+  readonly saved = computed(() => this.local && !this.demo() && this.ready())
   readonly error = signal('')
   readonly persistent = this.saved
   relatives(ids: string[]) {
@@ -44,19 +73,24 @@ export class FamilyStore {
   remember(p: Person) {
     const id = this.favorite() === p.id ? '' : p.id
     try {
-      saveFavorite(id)
+      if (!this.demo()) saveFavorite(id)
       this.favorite.set(id)
     } catch {
       this.error.set('Impossible de mémoriser cette préférence.')
     }
   }
   private show(data: Archive, files = new Map<string, Blob>()) {
+    this.session.update((n) => n + 1)
+    this.recent.set([])
+    this.stars.set([])
+    this.exported.set(false)
     this.dirty.set(false)
     this.archive.set(data)
     this.sessionFiles.clear()
     files.forEach((value, key) => this.sessionFiles.set(key, value))
-    this.favorite.set(loadFavorite())
-    this.focusId.set(this.index().get(this.favorite())?.id ?? data.people[0].id)
+    this.startId.set(data.people[0]?.id ?? '')
+    this.favorite.set(this.demo() ? '' : loadFavorite())
+    this.focusId.set(this.home()?.id ?? '')
     this.error.set('')
   }
   async restore() {
@@ -86,9 +120,9 @@ export class FamilyStore {
       })
     })
   }
-  async applyImport(merge: boolean) {
+  async applyImport(merge: boolean, start = '') {
     const input = this.pending()
-    if (!input) return
+    if (!input || this.demo()) return
     await this.runImport(async () => {
       const next = merge ? enrich(this.archive(), input.archive) : input.archive
       const files = merge ? new Map(this.sessionFiles) : input.files
@@ -98,6 +132,11 @@ export class FamilyStore {
       }
       this.show(next, this.repo ? undefined : files)
 
+      if (!merge && start && this.index().has(start)) {
+        this.favorite.set('')
+        this.startId.set(start)
+        this.focusId.set(start)
+      }
       this.dirty.set(merge && !this.local)
       this.pending.set(null)
     })
@@ -126,6 +165,7 @@ export class FamilyStore {
     event: LifeEvent | null,
     files = new Map<string, Blob>(),
   ) {
+    if (this.demo()) throw Error('Exemple en lecture seule.')
     if (this.busy()) throw Error('Une sauvegarde est déjà en cours.')
     this.busy.set(true)
     try {
@@ -139,6 +179,7 @@ export class FamilyStore {
           if (!event?.documents.some((n) => n.id === d.id)) this.sessionFiles.delete(d.id)
       }
       this.archive.set(next)
+      this.exported.set(false)
       this.dirty.set(!this.local)
     } finally {
       this.busy.set(false)
@@ -153,6 +194,7 @@ export class FamilyStore {
     this.busy.set(true)
     try {
       download(await portable(this.archive(), (doc) => this.document(doc)), 'racines.json')
+      this.exported.set(true)
       this.dirty.set(false)
     } catch {
       this.error.set('Export annulé. Vérifie que tous les documents sont disponibles.')

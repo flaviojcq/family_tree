@@ -15,11 +15,17 @@
     (keydown)="key($event)"
   >
     @for (tick of ticks(); track tick.year) {
-      <div class="guide" [class.active]="tick.active" [style.top.px]="tick.y"></div>
+      <div
+        class="guide"
+        [class.century]="tick.year % 100 === 0"
+        [class.active]="tick.active"
+        [style.top.px]="tick.y"
+      ></div>
     }
     <div class="plane" [style.transform]="translation()">
       <div
         class="paper"
+        [attr.data-detail]="detail()"
         [style.width.px]="chart().width"
         [style.height.px]="chart().height"
         [style.transform]="'scale(' + camera().zoom + ')'"
@@ -32,6 +38,8 @@
     }
   </div>
   <tree-minimap
+    [style.opacity]="settings().mapOpacity"
+    [style.--map-scale]="settings().mapScale"
     [timeline]="!!axis()"
     [class.timeline]="axis()"
     [chart]="chart()"

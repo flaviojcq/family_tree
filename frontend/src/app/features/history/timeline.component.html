@@ -1,14 +1,16 @@
 <div class="timeline">
   @for (e of events(); track e.id) {
     <article>
-      <button
-        class="edit"
-        (click)="edit.emit(e)"
-        [disabled]="store.busy()"
-        [attr.aria-label]="'Modifier ' + e.title"
-      >
-        Modifier
-      </button>
+      @if (!store.demo() && !store.readOnly()) {
+        <button
+          class="edit"
+          (click)="edit.emit(e)"
+          [disabled]="store.busy()"
+          [attr.aria-label]="'Modifier ' + e.title"
+        >
+          Modifier
+        </button>
+      }
       <div class="date">
         {{ e.date || 'Date inconnue' }}
         @if (e.title !== categories[e.category]) {

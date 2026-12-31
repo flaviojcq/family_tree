@@ -1,5 +1,6 @@
 <tree-viewport
   [hoveredYear]="hoveredYear()"
+  [settings]="style()"
   [axis]="axis()"
   [factor]="factor()"
   [chart]="chart()"
@@ -8,10 +9,45 @@
   <div treeControls>
     <div class="bar floating">
       <div>
-        <small
-          >Arbre familial <span>{{ groups().size }} sur {{ people().length }}</span></small
-        >
+        <button class="coverage" title="Comprendre les personnes affichées" (click)="showGuide()">
+          <small
+            >Arbre familial <span>{{ groups().size }} sur {{ people().length }}</span></small
+          >
+        </button>
         <h1 [title]="focus().name">{{ focus().name }}</h1>
+      </div>
+      <div class="trail">
+        <button
+          aria-label="Vue précédente"
+          title="Vue précédente"
+          [disabled]="!trail().back().length"
+          (click)="go(true)"
+        >
+          ←
+        </button>
+        <button
+          aria-label="Vue suivante"
+          title="Vue suivante"
+          [disabled]="!trail().forward().length"
+          (click)="go(false)"
+        >
+          →
+        </button>
+        <button aria-label="Mon arbre" [title]="'Retour à ' + store.home().name" (click)="home()">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M2 9L10 2L18 9M4 8V17H8V12H12V17H16V8" />
+          </svg>
+        </button>
+        <button title="Aide et légende" aria-label="Aide et légende" (click)="showGuide()">
+          ?
+        </button>
       </div>
       <button aria-label="Voir la fiche" title="Voir la fiche" (click)="inspect(focus())">
         <span>Voir la fiche</span>
@@ -32,13 +68,25 @@
     </div>
     <div class="modes">
       <div class="switcher floating" role="group" aria-label="Vue de l’arbre">
-        <button [attr.aria-pressed]="mode() === 'family'" (click)="mode.set('family')">
+        <button
+          title="Parents, partenaires, leurs parents et enfants de la personne centrale"
+          [attr.aria-pressed]="mode() === 'family'"
+          (click)="mode.set('family')"
+        >
           Proches
         </button>
-        <button [attr.aria-pressed]="mode() === 'ancestors'" (click)="mode.set('ancestors')">
+        <button
+          title="Remonter les générations de parents et grands-parents"
+          [attr.aria-pressed]="mode() === 'ancestors'"
+          (click)="mode.set('ancestors')"
+        >
           Ancêtres
         </button>
-        <button [attr.aria-pressed]="mode() === 'cousins'" (click)="mode.set('cousins')">
+        <button
+          title="Inclure les branches latérales et leurs descendants"
+          [attr.aria-pressed]="mode() === 'cousins'"
+          (click)="mode.set('cousins')"
+        >
           Avec cousins
         </button>
       </div>
@@ -174,9 +222,14 @@
       <g
         [class.faded]="hover() && $index < links().length"
         [class.lineage]="$index >= links().length"
-        [attr.stroke]="link.color"
-        [attr.fill]="link.color"
-        stroke-width="2.6"
+        [attr.stroke]="
+          $index >= links().length
+            ? link.color
+            : style().wire || (style().contrast ? '#527767' : link.color)
+        "
+        [attr.opacity]="$index >= links().length ? 1 : style().opacity"
+        [attr.fill]="$index >= links().length ? link.color : style().wire || link.color"
+        [attr.stroke-width]="style().stroke"
         stroke-linecap="round"
         stroke-linejoin="miter"
       >
@@ -190,6 +243,18 @@
         }
       </g>
     }
+    @if (lifespan(); as life) {
+      <line
+        [attr.x1]="life.x"
+        [attr.x2]="life.x"
+        [attr.y1]="life.y"
+        [attr.y2]="life.end"
+        stroke="#b1742b"
+        stroke-width="5"
+        stroke-dasharray="6 4"
+      />
+      <circle [attr.cx]="life.x" [attr.cy]="life.end" r="6" fill="#b1742b" />
+    }
   </svg>
   @for (n of chart().nodes; track n.key) {
     @let count = groups().get(n.person.id)!.length;
@@ -201,6 +266,7 @@
     @let avatar = photo || !n.side || s.avatar || s.colors || (!s.given && !s.surname);
     @let parts = names().get(n.person.id)!;
     <button
+      (focus)="reveal($event, n)"
       class="card"
       [class.undated]="timeline() && !birthYear(n)"
       [style.--generation-scale]="scale"
@@ -217,8 +283,13 @@
       [class.chosen]="n.person === focus()"
       [style.left.px]="n.x"
       [style.top.px]="n.y"
-      [title]="n.person.name + ' · ' + years(n.person)"
-      (mouseenter)="hover.set(n.key)"
+      [title]="
+        n.person.name +
+        ' · ' +
+        years(n.person) +
+        (timeline() && !birthYear(n) ? ' · Position estimée, naissance inconnue' : '')
+      "
+      (mouseenter)="hover.set(style().highlight === 'Aucun' ? null : n.key)"
       (mouseleave)="hover.set(null)"
       [class.faded]="hover() && !highlighted().has(n.key)"
       [class.repeated]="copies() === n.person.id"
@@ -233,6 +304,9 @@
           [title]="issues.join(' · ')"
           >⚠</span
         >
+      }
+      @if (timeline() && !birthYear(n)) {
+        <span class="estimate" aria-label="Position estimée">≈</span>
       }
       @if (avatar) {
         <i
@@ -262,7 +336,11 @@
         </b>
       }
       @if (s.dates) {
-        <small>{{ timeline() && !birthYear(n) ? 'Naissance inconnue' : years(n.person) }}</small>
+        <small>{{
+          timeline() && !birthYear(n)
+            ? 'Naissance inconnue'
+            : displayedDates(n.person, s.dateFormat)
+        }}</small>
       }
       @if (s.place && n.person.place) {
         <small class="birth-place" [title]="n.person.place">{{ n.person.place }}</small>
@@ -280,7 +358,7 @@
         [class.faded]="hover() && !highlighted().has(n.key)"
         [style.left.px]="n.x + ((n.side ? sideWidth : cardWidth) * scale) / 2 - 13"
         [style.top.px]="n.y + ((n.side ? sideHeight : cardHeight) * scale) / 2 - 8"
-        [title]="label"
+        [title]="label + ' — ' + branchInfo(n.person)"
         [attr.aria-label]="label"
         (click)="explore(n.person, branch)"
       >
@@ -329,3 +407,95 @@
 </tree-viewport>
 
 <tree-appearance />
+
+@if (immersive()) {
+  <button class="leave" (click)="immersive.set(false)">Quitter la vue immersive</button>
+}
+<dialog #guide aria-label="Aide et légende" class="guidebook" (close)="guideVisible.set(false)">
+  @if (guideVisible()) {
+    <button style="float: right" (click)="guide.close()">Fermer</button>
+    <h2>Lire mon arbre</h2>
+    <p>
+      <b>{{ groups().size }} personnes affichées sur {{ people().length }}</b> autour de
+      {{ focus().name }}. Le reste de la famille reste accessible dans le répertoire.
+    </p>
+    <p>
+      <b>Proches</b> réunit les enfants, les partenaires et leurs parents. <b>Ancêtres</b> remonte
+      la lignée. <b>Avec cousins</b> ajoute les branches latérales et leurs descendants.
+    </p>
+    @if (mode() !== 'family') {
+      <p>
+        Générations au-dessus · {{ limit() || 'toutes' }}.
+        @if (mode() === 'cousins') {
+          Branches latérales ·
+          {{ cousinDepth() ? 'depuis la génération ' + cousinDepth() : 'toutes' }}.
+        }
+        Ancêtres communs · {{ expanded() ? 'déployés' : 'regroupés' }}.
+      </p>
+      @if (activeFilters()) {
+        <button (click)="resetFilters(); guide.close()">Retirer les limites</button>
+      }
+    }
+    @if (timeline()) {
+      <form (submit)="$event.preventDefault(); jump(+year.value); guide.close()">
+        <label
+          >Aller à l’année
+          <input #year type="number" min="1" [max]="axis()?.today" required [value]="axis()?.today"
+        /></label>
+        <button>Aller</button>
+      </form>
+    }
+    <h3>Repères</h3>
+    <ul>
+      <li>
+        La carte verte indique le centre de la vue. La maison ramène à {{ store.home().name }}.
+      </li>
+      <li>
+        Le petit arbre ouvre les proches hors de la vue. Les flèches permettent de revenir sur tes
+        pas.
+      </li>
+      <li>
+        ×2 indique une même personne dans plusieurs branches. Clique pour passer à la suivante.
+      </li>
+      <li>
+        Un pont marque un croisement sans lien de parenté. Les points indiquent les jonctions.
+      </li>
+      @if (timeline()) {
+        <li>
+          La frise suit les naissances. Une bordure en pointillés signale une position estimée selon
+          le conjoint ou les générations voisines, sans ajouter de date à la fiche.
+        </li>
+      }
+      @if (style().colors || style().stripe) {
+        <li>
+          <span [style.background]="pair(style())[0]"></span> Homme ·
+          <span [style.background]="pair(style())[1]"></span> Femme · gris si non renseigné.
+        </li>
+      }
+      @if (style().avatar || style().shape) {
+        <li>Forme anguleuse pour les hommes, arrondie pour les femmes.</li>
+      }
+    </ul>
+    <p>
+      Déplace l’arbre avec le doigt ou la souris. Utilise la molette ou pince avec deux doigts pour
+      zoomer.
+    </p>
+    <p>
+      F · rechercher, P · pinceau, M · mini-carte, + / − · zoom, espace · recentrer, Alt + ← / → ·
+      historique, ? · aide.
+    </p>
+    <button (click)="guide.close(); immersive.set(true)">Vue immersive</button>
+    @if (!store.demo()) {
+      <button
+        [attr.aria-pressed]="store.readOnly()"
+        (click)="store.readOnly.set(!store.readOnly())"
+      >
+        {{
+          store.readOnly()
+            ? 'Autoriser la modification des fiches'
+            : 'Consulter sans modifier les fiches'
+        }}
+      </button>
+    }
+  }
+</dialog>

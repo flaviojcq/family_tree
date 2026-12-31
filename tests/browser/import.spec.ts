@@ -150,6 +150,10 @@ for (const width of [1280, 390]) {
     await page.locator('.apply').click()
     const toggle = page.locator('.directory-toggle')
     const search = page.getByRole('searchbox')
+    if (width <= 800) {
+      await expect(search).toBeHidden()
+      await toggle.click()
+    }
     await search.fill('a')
     const paper = page.locator('.paper')
     const transform = () => paper.evaluate((el) => getComputedStyle(el).transform)

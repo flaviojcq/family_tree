@@ -95,3 +95,43 @@ button {
     position: static;
   }
 }
+
+[aria-pressed='true'] {
+  color: white;
+  background: #205847;
+}
+[data-view='Album'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+[data-view='Album'] article {
+  display: block;
+  margin: 0;
+}
+[data-view='Album'] .when {
+  border: none;
+  margin-bottom: 8px;
+}
+[data-view='Chronologie'] article {
+  border-left: 4px solid #8db4a0;
+}
+[data-view='Liste'] article {
+  padding: 9px 14px;
+  gap: 12px;
+  margin: 3px 0;
+}
+[data-view='Liste'] h2 {
+  font: 600 15px system-ui;
+}
+[data-view='Liste'] p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 5px 0;
+}
+@media (max-height: 600px) {
+  .paper-header {
+    position: static;
+  }
+}

@@ -6,7 +6,7 @@
   aria-label="Personnaliser l’arbre"
   [attr.aria-expanded]="open()"
   aria-controls="appearance"
-  (click)="open.set(!open())"
+  (click)="togglePanel()"
 >
   <svg
     width="23"
@@ -30,7 +30,41 @@
     <h2>Apparence</h2>
     <button class="close-panel" aria-label="Fermer la personnalisation" (click)="close()">×</button>
   </div>
+  <style-preview [options]="s" />
   <div class="scroll">
+    <h3>Styles prêts à utiliser</h3>
+    <div class="checks presets">
+      @for (name of presets; track name) {
+        <button (click)="preset(name)">{{ name }}</button>
+      }
+    </div>
+    <details>
+      <summary>Mes styles · {{ styles().length }}</summary>
+      @for (item of styles(); track item.name) {
+        <div class="named">
+          <button (click)="apply(item.options)">{{ item.name }}</button><button
+            [attr.aria-label]="'Supprimer ' + item.name"
+            (click)="remove(item.name)"
+          >
+            ×
+          </button>
+        </div>
+      }
+      <div class="named">
+        <input #name maxlength="40" placeholder="Nom du style" aria-label="Nom du style" /><button
+          (click)="save(name)"
+        >
+          Enregistrer
+        </button>
+      </div>
+      <div class="checks">
+        <button (click)="exportStyle()">Exporter le style</button
+        ><button (click)="file.click()">Importer un style</button>
+      </div>
+      <input hidden #file type="file" accept=".json" (change)="importStyle(file)" />
+      <p role="status">{{ message() }}</p>
+    </details>
+    <h3>Cartes et liaisons</h3>
     <div class="link-options" role="group" aria-label="Style des liaisons">
       <strong>Style des liaisons</strong>
       <button [attr.aria-pressed]="s.link === 'curved'" (click)="store.change({ link: 'curved' })">
@@ -55,6 +89,103 @@
         </button>
       }
     </div>
+    <details>
+      <summary>Forme, texte et dates</summary>
+      <label
+        >Espacement horizontal<input
+          type="range"
+          min="1"
+          max="1.6"
+          step=".1"
+          [value]="s.spaceX"
+          (input)="store.change({ spaceX: +$any($event.target).value })"
+      /></label>
+      <label
+        >Espacement vertical<input
+          type="range"
+          min="1"
+          max="1.6"
+          step=".1"
+          [value]="s.spaceY"
+          (input)="store.change({ spaceY: +$any($event.target).value })"
+      /></label>
+      <button
+        (click)="
+          store.change({
+            text: 1,
+            spaceX: 1,
+            spaceY: 1,
+            font: 'Originale',
+            frame: 'Original',
+            dateFormat: 'Années',
+          })
+        "
+      >
+        Rétablir les cartes
+      </button>
+      @for (key of choiceKeys; track key) {
+        <p>{{ ['Aspect', 'Police', 'Format des dates'][$index] }}</p>
+        <div class="checks">
+          @for (item of choices[key]; track item) {
+            <button [attr.aria-pressed]="$any(s)[key] === item" (click)="changeChoice(key, item)">
+              {{ item }}
+            </button>
+          }
+        </div>
+      }
+      <label
+        >Taille du texte · {{ (s.text * 100).toFixed(0) }} %<input
+          type="range"
+          min=".85"
+          max="1.2"
+          step=".05"
+          [value]="s.text"
+          (input)="store.change({ text: +$any($event.target).value })"
+      /></label>
+    </details>
+    <details>
+      <summary>Trait et mise en évidence</summary>
+      <label
+        >Épaisseur<input
+          type="range"
+          min="1"
+          max="5"
+          step=".2"
+          [value]="s.stroke"
+          (input)="store.change({ stroke: +$any($event.target).value })"
+      /></label>
+      <label
+        >Opacité<input
+          type="range"
+          min=".3"
+          max="1"
+          step=".05"
+          [value]="s.opacity"
+          (input)="store.change({ opacity: +$any($event.target).value })"
+      /></label>
+      <label
+        >Couleur du trait<input
+          type="color"
+          [value]="s.wire || '#759687'"
+          (input)="store.change({ wire: $any($event.target).value })"
+      /></label>
+      <p>Au survol</p>
+      <div class="checks">
+        @for (item of choices.highlight; track item) {
+          <button
+            [attr.aria-pressed]="s.highlight === item"
+            (click)="store.change({ highlight: item })"
+          >
+            {{ item }}
+          </button>
+        }
+      </div>
+      <button
+        (click)="store.change({ wire: '', stroke: 2.6, opacity: 1, highlight: 'Ascendants' })"
+      >
+        Rétablir les traits
+      </button>
+    </details>
     <h3>Informations affichées</h3>
     <div class="checks">
       @for (field of info; track field) {
@@ -88,6 +219,21 @@
       >
         Aucune
       </button>
+    </div>
+    <p>Choisir une palette colore les avatars ou le liseré actif.</p>
+    <div class="checks">
+      @for (item of paintKeys; track item) {
+        <button
+          class="swatch"
+          [attr.aria-pressed]="s.palette === item"
+          (click)="selectPalette($index)"
+        >
+          @for (c of swatches[item]; track c) {
+            <span [style.background]="c"></span>
+          }
+          {{ item }}
+        </button>
+      }
     </div>
     <div class="palette">
       <label
@@ -125,6 +271,57 @@
         </button>
       }
     </div>
+    <details>
+      <summary>Fond, mini-carte et frise</summary>
+      <label
+        >Fond<input
+          type="color"
+          [value]="s.paper || '#f6f7f2'"
+          (input)="store.change({ paper: $any($event.target).value })"
+      /></label>
+      <label
+        >Espacement du motif<input
+          type="range"
+          min="10"
+          max="50"
+          [value]="s.pattern"
+          (input)="store.change({ pattern: +$any($event.target).value })"
+      /></label>
+      <button (click)="store.change({ paper: '', pattern: 19 })">Rétablir le fond</button>
+      <label
+        >Taille de la mini-carte<input
+          type="range"
+          min=".7"
+          max="1.3"
+          step=".1"
+          [value]="s.mapScale"
+          (input)="store.change({ mapScale: +$any($event.target).value })"
+      /></label>
+      <label
+        >Opacité de la mini-carte<input
+          type="range"
+          min=".3"
+          max="1"
+          step=".05"
+          [value]="s.mapOpacity"
+          (input)="store.change({ mapOpacity: +$any($event.target).value })"
+      /></label>
+      <label class="remember"
+        ><input
+          type="checkbox"
+          [checked]="s.lifeSpan"
+          (change)="store.change({ lifeSpan: !s.lifeSpan })"
+        />Durée de vie au survol dans la frise</label
+      >
+      <p>Graduation de la frise selon l’espace disponible</p>
+      <div class="choices">
+        @for (step of [0, 1, 5, 10, 25]; track step) {
+          <button [attr.aria-pressed]="s.step === step" (click)="store.change({ step })">
+            {{ step ? step + (step === 1 ? ' an' : ' ans') : 'Auto' }}
+          </button>
+        }
+      </div>
+    </details>
     <h3>Thème de l’application</h3>
     <div class="choices" role="group" aria-label="Thème">
       @for (theme of themes; track theme) {
@@ -133,6 +330,14 @@
         </button>
       }
     </div>
+    <h3>Confort de lecture</h3>
+    @for (item of comfort; track item.key) {
+      <label class="remember"
+        ><input type="checkbox" [checked]="s[item.key]" (change)="changeComfort(item.key)" />{{
+          item.label
+        }}</label
+      >
+    }
     <label class="remember"
       ><input
         type="checkbox"
@@ -145,7 +350,7 @@
     }
   </div>
   <div class="foot">
-    <button (click)="store.reset()">Style d’origine</button
+    <button (click)="apply({})">Style d’origine</button><button (click)="cancel()">Annuler</button
     ><button class="primary" (click)="close()">Terminé</button>
   </div>
 </section>

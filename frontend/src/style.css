@@ -286,3 +286,131 @@ textarea:focus-visible {
 .evidence p {
   margin: 6px 0;
 }
+
+.empty-tree {
+  text-align: center;
+  overflow: auto;
+  max-width: 560px;
+}
+.empty-tree h1 {
+  white-space: normal;
+  margin-top: 8px;
+}
+.empty-tree p {
+  line-height: 1.6;
+}
+.empty-tree button {
+  margin: 5px;
+}
+.empty-tree summary {
+  cursor: pointer;
+  margin-top: 18px;
+  font-weight: 600;
+}
+.empty-tree details p {
+  text-align: left;
+}
+.welcome {
+  width: min(300px, 100%);
+  margin-bottom: 16px;
+}
+.empty-tree small {
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+.import-review {
+  max-width: min(680px, 96%);
+  max-height: 70dvh;
+}
+.import-review select {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #aac3b5;
+  border-radius: 10px;
+  margin: 6px 0;
+  font: inherit;
+}
+.import-review small {
+  margin: 10px 0;
+}
+header .badge.dirty {
+  display: block;
+  color: #713d0f;
+  background: #ffe5ba;
+}
+@media (max-width: 800px) {
+  header .badge.dirty {
+    order: 4;
+    width: 100%;
+    text-align: center;
+    padding: 3px;
+  }
+  header strong {
+    font-size: 19px;
+  }
+  header svg {
+    width: 30px;
+    height: 34px;
+  }
+  .actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .actions button {
+    padding: 8px 5px;
+  }
+}
+
+app-root:has(.immersive:not([hidden])) header,
+main:has(.immersive:not([hidden])) .directory-panel,
+.immersive :is(.top-controls, .tools, tree-minimap, tree-appearance) {
+  display: none;
+}
+main:has(.immersive:not([hidden])) {
+  display: block;
+}
+.immersive {
+  height: 100%;
+}
+
+.paper[data-detail='names'] .card :is(i, small),
+.paper[data-detail='initials'] .card :is(b, small),
+.paper[data-detail='blocks'] .card > *,
+.paper[data-detail='blocks'] :is(.branch, .occurrence) {
+  display: none;
+}
+.paper[data-detail='names'] .card b {
+  font-size: 24px;
+}
+.paper[data-detail='initials'] .card i {
+  width: 64px;
+  height: 64px;
+  font-size: 29px;
+}
+.paper[data-detail='blocks'] .card:not(.chosen) {
+  background: #91b5a2;
+  box-shadow: none;
+}
+app-root.contrast:not(.dark) :is(small, footer, .card:not(.chosen) small) {
+  color: #233b32;
+}
+app-root.contrast .card.chosen small {
+  color: white;
+}
+app-root.contrast .card {
+  border-color: currentColor;
+}
+app-root.contrast.dark small {
+  color: #fff;
+}
+app-root.reduced * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  app-root * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

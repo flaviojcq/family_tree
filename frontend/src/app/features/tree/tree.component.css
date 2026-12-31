@@ -8,7 +8,8 @@
 
 :host {
   background:
-    radial-gradient(var(--dots, #d7dfd7) 0.85px, transparent 1px) 0 0/19px 19px,
+    radial-gradient(var(--dots, #d7dfd7) 0.85px, transparent 1px) 0 0 / var(--spacing, 19px)
+      var(--spacing, 19px),
     var(--canvas, #f6f7f2);
   overflow: hidden;
 }
@@ -410,7 +411,7 @@ summary:focus-visible {
   background:
     linear-gradient(var(--grid, #dfe6dc) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid, #dfe6dc) 1px, transparent 1px), var(--canvas, #f6f7f2);
-  background-size: 25px 25px;
+  background-size: var(--spacing, 25px) var(--spacing, 25px);
 }
 .card i {
   position: relative;
@@ -496,4 +497,177 @@ summary:focus-visible {
 }
 .card:has(+ .branch) small {
   max-width: calc(100% - 34px);
+}
+
+.bar .trail {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+.bar .trail button {
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 16px;
+}
+.bar button.coverage {
+  padding: 0;
+  background: none !important;
+  max-width: 100%;
+}
+.coverage small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coverage span {
+  font-size: 11px;
+}
+.bar {
+  gap: 9px;
+}
+.guidebook {
+  width: min(490px, 94%);
+  padding: 22px;
+  border-radius: 20px;
+  line-height: 1.55;
+}
+.guidebook::backdrop {
+  background: #16382d66;
+}
+.guidebook h2 {
+  margin: 6px 0;
+}
+.guidebook li {
+  margin-bottom: 6px;
+}
+.guidebook ul {
+  padding-left: 20px;
+}
+.guidebook span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.guidebook button {
+  margin: 3px;
+}
+.leave {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+@container (max-width:1020px) {
+  .bar button span {
+    display: none;
+  }
+  .bar {
+    padding: 7px;
+    gap: 4px;
+  }
+  .bar small {
+    font-size: 0;
+  }
+  .bar small span {
+    margin: 0;
+  }
+  .bar .trail button {
+    width: 27px;
+  }
+}
+@container (max-width:780px) {
+  [treeControls] {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 4px 0;
+  }
+  .bar {
+    max-width: 100%;
+  }
+  .bar small {
+    font-size: 9px;
+  }
+  .bar small span {
+    margin-left: 4px;
+  }
+}
+@container (max-width:450px) {
+  .bar small {
+    font-size: 0;
+  }
+  .bar .trail button {
+    width: 29px;
+  }
+}
+@container (max-width:650px) {
+  .panel {
+    max-height: calc(100dvh - 270px);
+  }
+}
+
+.card.card b {
+  font-family: var(--font);
+  font-size: calc(18px * var(--text));
+  line-height: 1.08;
+}
+.card.card.side b {
+  font-size: calc(14px * var(--text));
+}
+.card.card.side.with-avatar b,
+.card.card.side.detailed b {
+  font-size: calc(13px * var(--text));
+}
+.card.card small {
+  font-size: calc(12px * var(--text));
+}
+.card.card.side small {
+  font-size: calc(10px * var(--text));
+}
+.estimate {
+  position: absolute;
+  top: 3px;
+  right: 9px;
+  font-size: 19px;
+}
+.card.has-copies .estimate {
+  right: 32px;
+}
+:host([data-frame='Minimaliste']) .card:not(.chosen) {
+  box-shadow: none;
+  border-color: transparent;
+}
+:host([data-frame='Contour']) .card:not(.chosen) {
+  border-color: currentColor;
+  box-shadow: none;
+}
+:host([data-frame='Rectangle']) .card:not(.shaped) {
+  border-radius: 3px;
+}
+:host([data-frame='Arrondi']) .card:not(.shaped) {
+  border-radius: 36px;
+}
+:host([data-frame='Portrait']) .card:not(.side) i {
+  width: 53px;
+  height: 53px;
+}
+:host([data-frame='Portrait']) .card .given {
+  -webkit-line-clamp: 1;
+}
+
+.bar .coverage small span {
+  display: inline;
+}
+.bar .coverage small {
+  font-size: 10px;
+}
+.bar .coverage {
+  min-height: 16px;
+}
+@container (max-width:1020px) {
+  .bar .coverage small {
+    font-size: 0;
+  }
 }

@@ -1,6 +1,13 @@
 <div class="paper-header">
   <small>HISTOIRE DE LA FAMILLE</small>
   <h1>Journal familial</h1>
+  <div role="group" aria-label="Présentation du journal">
+    @for (item of ['Chronologie', 'Liste', 'Album']; track item) {
+      <button [attr.aria-pressed]="view() === item" (click)="view.set(item); count.set(30)">
+        {{ item }}
+      </button>
+    }
+  </div>
   <div class="filters">
     <input
       type="search"
@@ -20,18 +27,34 @@
     </select>
   </div>
   <small
-    >{{ results().length }} événement{{ results().length > 1 ? 's' : '' }} · Ouvre une fiche pour
-    ajouter un événement.</small
-  >
+    >{{ results().length }} événement{{ results().length > 1 ? 's' : '' }}
+    @if (!store.demo() && !store.readOnly()) {
+      · Ouvre une fiche pour ajouter un événement.
+    }
+  </small>
 </div>
-<div class="entries">
+<div class="entries" [attr.data-view]="view()">
   @for (row of results().slice(0, count()); track row.event.id) {
+    @if (view() === 'Chronologie' && row.decade !== results()[$index - 1]?.decade) {
+      <h3>{{ row.decade ? 'Années ' + row.decade : 'Sans année' }}</h3>
+    }
     <article>
+      @if (view() === 'Album' && row.image) {
+        <journal-image [file]="row.image" />
+      }
       <div class="when">
-        {{ row.event.date || 'Sans date' }}<small>{{ categories[row.event.category] }}</small>
+        {{ row.event.date || 'Sans date' }}
+        @if (row.event.title !== categories[row.event.category]) {
+          <small>{{ categories[row.event.category] }}</small>
+        }
       </div>
       <div class="content">
-        <h2>{{ row.event.title }}</h2>
+        <h2>
+          {{ row.event.title }}
+          @if (row.people.length === 1 && row.event.title === categories[row.event.category]) {
+            de {{ row.people[0].name }}
+          }
+        </h2>
         @if (row.event.place) {
           <span>{{ row.event.place }}</span>
         }

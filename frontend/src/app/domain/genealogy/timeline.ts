@@ -16,11 +16,15 @@ export function timelineLayout(
   focus: string,
   today = new Date().getFullYear(),
   people?: Person[],
+  spacing = 1,
 ) {
   const dates = timelineYears(nodes, today, people)
   const first = Math.min(today, ...dates)
   const last = Math.max(today, ...dates)
-  const projected = nodes.map((node, i) => ({ ...node, y: 100 + (dates[i] - first) * yearSpacing }))
+  const projected = nodes.map((node, i) => ({
+    ...node,
+    y: 100 + (dates[i] - first) * yearSpacing * spacing,
+  }))
   const placed: TreeOccurrence[] = []
   const priority = (n: TreeOccurrence) => (n.key === focus ? 0 : birthYear(n) ? 1 : 2)
   for (const n of [...projected].sort((a, b) => priority(a) - priority(b) || a.x - b.x)) {
@@ -32,10 +36,10 @@ export function timelineLayout(
     {
       nodes: projected,
       width: Math.max(width, ...placed.map((n) => n.x + radius(n) + 8)),
-      height: 200 + (last - first) * yearSpacing,
+      height: 200 + (last - first) * yearSpacing * spacing,
       focusY: root.y,
       center: root.x,
-      axis: { first, today },
+      axis: { first, today, spacing },
     },
     focus,
   )

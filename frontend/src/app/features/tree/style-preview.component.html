@@ -1,0 +1,56 @@
+@let s = options();
+<div
+  class="sample"
+  aria-label="Aperçu du style"
+  [attr.data-frame]="s.frame"
+  [attr.data-background]="s.background"
+  [style.background-color]="s.paper || 'var(--canvas,#f6f7f2)'"
+  [style.font-family]="fonts[s.font]"
+  [style.--sample-font.px]="11 * s.text"
+  [style.--pattern.px]="s.pattern"
+>
+  @for (
+    person of [
+      ['Émile', 'Roux', '1942'],
+      ['Lina', 'Roy', '1944'],
+      ['Anna', 'Roux', '1972'],
+      ['Paul', 'Roux', '1976'],
+    ];
+    track $index
+  ) {
+    @let c = pair(s)[$index === 0 || $index === 3 ? 0 : 1];
+    <div
+      [style.border-top-color]="s.stripe ? c : null"
+      [style.border-radius.px]="s.shape ? ($index === 0 || $index === 3 ? 3 : 18) : null"
+      [style.transform]="
+        s.size === 'Grande' ? 'scale(1.09)' : s.size === 'Compacte' ? 'scale(.84)' : null
+      "
+    >
+      <span
+        [style.background]="s.colors ? c : '#d6e8df'"
+        [style.border-radius]="s.avatar && ($index === 0 || $index === 3) ? '3px' : '50%'"
+        [style.color]="s.colors ? ink(c) : '#205847'"
+        >{{ s.symbol ? ($index === 0 || $index === 3 ? '♂' : '♀') : person[0][0] }}</span
+      >
+      {{ s.given ? person[0] : '' }} {{ s.surname ? person[1] : ''
+      }}<small
+        >{{ s.dates ? date(person[2], s.dateFormat) : '' }} {{ s.place ? 'Lyon' : '' }}</small
+      >
+    </div>
+  }
+  <svg
+    preserveAspectRatio="none"
+    viewBox="0 0 200 26"
+    [attr.stroke]="s.wire || '#709988'"
+    [attr.stroke-width]="s.stroke"
+    [style.opacity]="s.opacity"
+  >
+    <path
+      [attr.d]="
+        s.link === 'square'
+          ? 'M50 0V6H150V0M100 6V16M50 26V16H150V26'
+          : 'M50 0Q50 7 100 7Q150 7 150 0M100 7C100 18 50 12 50 26M100 7C100 18 150 12 150 26'
+      "
+    />
+  </svg>
+</div>

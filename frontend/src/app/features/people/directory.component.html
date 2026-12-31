@@ -8,7 +8,20 @@
   [value]="query()"
   (input)="query.set($any($event.target).value)"
 />
+<select
+  aria-label="Ordre du répertoire"
+  [value]="sort()"
+  (change)="sort.set($any($event.target).value)"
+>
+  <option value="name">Prénom</option>
+  <option value="surname">Nom de famille</option>
+  <option value="birth">Naissance</option>
+  <option value="near">Proximité avec le départ</option>
+  <option value="stars">Favoris de la session</option>
+  <option value="recent">Consultations récentes</option>
+</select>
 <button
+  [class.clear]="!warnings().size"
   class="review-filter"
   [disabled]="!warnings().size"
   [title]="warnings().size ? 'Filtrer les fiches signalées' : 'Aucune incohérence détectée'"
@@ -33,13 +46,23 @@
           >⚠</span
         >
       }
-      <i [style.background]="color(p)">{{ initials(p) }}</i>
+      <i
+        [style.color]="appearance.options().colors ? ink(color(p)) : null"
+        [style.background]="color(p)"
+        >{{ initials(p) }}</i
+      >
       <span
-        >{{ p.name }}<small>{{ years(p) }}</small></span
+        >{{ store.stars().includes(p.id) ? '★ ' : '' }}{{ p.name
+        }}<small>{{ years(p) }}</small></span
       >
     </button>
   } @empty {
-    <p>Aucun résultat</p>
+    <p>
+      Aucun résultat. Essaie un nom, une année ou un lieu. Les favoris se choisissent dans les
+      fiches.<br /><button (click)="query.set(''); sort.set('name'); onlyWarnings.set(false)">
+        Voir toutes les personnes
+      </button>
+    </p>
   }
 </nav>
 <footer>

@@ -1,3 +1,6 @@
+import type { Options } from '../../domain/appearance'
+import { Pinch } from './pinch'
+import type { Visit } from './trail'
 import { type TimeAxis, yearTicks } from './tree-navigation'
 import {
   Component,
@@ -24,12 +27,25 @@ import { TreeMinimapComponent } from './tree-minimap.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreeViewportComponent {
+  readonly settings = input.required<Options>()
+  readonly detail = computed(() => {
+    const zoom = this.camera().zoom * this.factor()
+    return !this.settings().adaptive || zoom >= 0.48
+      ? 'all'
+      : zoom >= 0.31
+        ? 'names'
+        : zoom >= 0.16
+          ? 'initials'
+          : 'blocks'
+  })
   readonly factor = input(1)
   readonly hoveredYear = input<number | null>()
   readonly axis = input<TimeAxis>()
   readonly ticks = computed(() => {
     const axis = this.axis()
-    return axis ? yearTicks(axis, this.camera(), this.size().height, this.hoveredYear()) : []
+    return axis
+      ? yearTicks(axis, this.camera(), this.size().height, this.hoveredYear(), this.settings().step)
+      : []
   })
   readonly chart = input.required<TreeChart>()
   readonly links = input.required<{ outline: string }[]>()
@@ -105,6 +121,17 @@ export class TreeViewportComponent {
       this.destroy.onDestroy(() => observer.disconnect())
     })
   }
+  private readonly map = viewChild.required(TreeMinimapComponent)
+  toggleMap() {
+    this.map().toggle()
+  }
+  auto() {
+    this.mode.set('auto')
+  }
+  restore(v: Visit) {
+    const ratio = this.factor() / v.factor
+    this.mode.set({ ...v.camera, x: v.camera.x * ratio, y: v.camera.y * ratio })
+  }
   fit() {
     this.mode.set('fit')
   }
@@ -132,7 +159,12 @@ export class TreeViewportComponent {
       y: event.clientY - rect.top - rect.height / 2,
     })
   }
+  private readonly pinch = new Pinch()
   start(event: PointerEvent) {
+    if (this.pinch.start(event)) {
+      this.drag = undefined
+      return
+    }
     if (event.button !== 0 || !event.isPrimary) return
     this.drag = {
       id: event.pointerId,
@@ -142,6 +174,15 @@ export class TreeViewportComponent {
     }
   }
   pan(event: PointerEvent) {
+    const change = this.pinch.move(event)
+    if (change) {
+      const { before, after, ratio } = change
+      const r = this.view().nativeElement.getBoundingClientRect()
+      this.scale(ratio, { x: before.x - r.left - r.width / 2, y: before.y - r.top - r.height / 2 })
+      const { x, y, zoom } = this.camera()
+      this.move({ x: x + (before.x - after.x) / zoom, y: y + (before.y - after.y) / zoom })
+      return
+    }
     const drag = this.drag
     if (!drag || drag.id !== event.pointerId || !event.buttons) return
     const dx = event.clientX - drag.start.x
@@ -155,9 +196,11 @@ export class TreeViewportComponent {
     this.move({ x: x - dx / zoom, y: y - dy / zoom })
   }
   stop(event: PointerEvent) {
+    this.pinch.stop(event)
     if (this.drag?.id === event.pointerId) this.drag = undefined
   }
   key(event: KeyboardEvent) {
+    if (event.altKey) return
     const step = 80 / this.camera().zoom
     const directions: Record<string, Point> = {
       ArrowLeft: { x: -step, y: 0 },

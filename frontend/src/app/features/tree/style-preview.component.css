@@ -1,0 +1,73 @@
+:host {
+  display: block;
+  flex: none;
+}
+.sample {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  place-items: center;
+  gap: 23px 0;
+  margin: 0 12px;
+  border-radius: 12px;
+  padding: 8px;
+  flex: none;
+}
+.sample[data-background='Pointillé'] {
+  background-image: radial-gradient(#91a59877 1px, transparent 1px);
+  background-size: var(--pattern) var(--pattern);
+}
+.sample[data-background='Quadrillé'] {
+  background-image:
+    linear-gradient(#91a59833 1px, transparent 1px),
+    linear-gradient(90deg, #91a59833 1px, transparent 1px);
+  background-size: var(--pattern) var(--pattern);
+}
+.sample div {
+  background: var(--surface, white);
+  border: 1px solid var(--line, #d5ded6);
+  border-top-width: 3px;
+  border-radius: 8px;
+  width: 89%;
+  text-align: center;
+  line-height: 15px;
+  min-height: 31px;
+  font-size: var(--sample-font);
+  z-index: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.sample[data-frame='Rectangle'] div {
+  border-radius: 1px;
+}
+.sample[data-frame='Arrondi'] div {
+  border-radius: 20px;
+}
+.sample[data-frame='Contour'] div {
+  border-color: currentColor;
+}
+.sample[data-frame='Minimaliste'] div {
+  border-color: transparent;
+}
+.sample span {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  font: 10px/14px system-ui;
+}
+.sample small {
+  font-size: 10px;
+  margin: 0;
+  line-height: 12px;
+}
+.sample svg {
+  position: absolute;
+  height: 28px;
+  width: 100%;
+  fill: none;
+}
+.sample[data-frame='Portrait'] span {
+  height: 20px;
+  width: 20px;
+  line-height: 20px;
+}

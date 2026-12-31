@@ -9,8 +9,8 @@
 }
 .map {
   display: block;
-  width: 220px;
-  height: 150px;
+  width: calc(220px * var(--map-scale, 1));
+  height: calc(150px * var(--map-scale, 1));
   touch-action: none;
   cursor: crosshair;
   border-radius: 14px;
@@ -47,7 +47,7 @@ button {
     right: 9px;
   }
   .map {
-    width: 128px;
-    height: 86px;
+    width: calc(128px * var(--map-scale, 1));
+    height: calc(86px * var(--map-scale, 1));
   }
 }

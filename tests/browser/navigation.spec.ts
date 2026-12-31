@@ -216,7 +216,7 @@ test('un badge mène à la seconde occurrence puis à la même fiche', async ({ 
   await copies.last().click()
   await expect(page.locator('dialog[open]')).toContainText('Dominique')
   await page.keyboard.press('Escape')
-  await page.locator('summary').click()
+  await page.locator('.filters summary').click()
   await page.getByLabel('Ancêtres communs').selectOption('group')
   await expect(badges).toHaveCount(0)
   await expect(copies).toHaveCount(1)

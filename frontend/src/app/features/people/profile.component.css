@@ -91,3 +91,32 @@ h2 {
     padding: 14px 0 0;
   }
 }
+
+.bio {
+  margin: -15px 0 12px;
+}
+.personal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.personal button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.path {
+  padding: 10px 0 15px;
+  line-height: 1.55;
+}
+.path button {
+  padding: 6px;
+  margin: 3px;
+  overflow-wrap: anywhere;
+  max-width: 95%;
+}
+.path summary {
+  cursor: pointer;
+  font-weight: 600;
+}

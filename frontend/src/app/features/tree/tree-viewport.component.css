@@ -161,3 +161,7 @@ tree-minimap.timeline {
     bottom: 76px;
   }
 }
+
+.guide.century {
+  border-top: 2px solid #76998466;
+}

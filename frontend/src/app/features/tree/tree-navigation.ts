@@ -53,16 +53,25 @@ export function mapBounds(chart: Size, area: WindowBounds) {
 
 export interface TimeAxis {
   factor?: number
+  spacing?: number
   first: number
   today: number
 }
 
-export function yearTicks(axis: TimeAxis, camera: Camera, height: number, hovered?: number | null) {
+export function yearTicks(
+  axis: TimeAxis,
+  camera: Camera,
+  height: number,
+  hovered?: number | null,
+  interval = 0,
+) {
   const factor = axis.factor ?? 1
-  const unit = yearSpacing * factor * camera.zoom
-  const center = axis.first + (camera.y / factor - 100) / yearSpacing
-  const step =
+  const spacing = yearSpacing * (axis.spacing ?? 1)
+  const unit = spacing * factor * camera.zoom
+  const center = axis.first + (camera.y / factor - 100) / spacing
+  const auto =
     [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000].find((n) => n * unit >= 44) ?? 10000
+  const step = interval ? interval * Math.max(1, Math.ceil(36 / (interval * unit))) : auto
   const top = center - height / (2 * unit)
   const bottom = Math.min(axis.today, center + height / (2 * unit))
   const current = Math.round(center)

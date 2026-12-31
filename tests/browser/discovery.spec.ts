@@ -1,0 +1,135 @@
+import { test, expect, type Page } from '@playwright/test'
+import { pathToFileURL } from 'node:url'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(pathToFileURL('dist/Racines.html').href)
+})
+async function load(page: Page) {
+  await page.locator('header input[type=file]').setInputFiles('tests/fixtures/family.json')
+  await page.locator('.apply').click()
+}
+
+test('la découverte reste en lecture seule et permet de revenir à l’accueil', async ({ page }) => {
+  await page.getByText('Découvrir un arbre d’exemple').click()
+  await page.locator('.card.chosen').click()
+  await expect(page.locator('.add,.edit')).toHaveCount(0)
+  await page.locator('.close').click()
+  await page.getByText('Quitter l’exemple').click()
+  await expect(page.locator('.empty-tree')).toBeVisible()
+  await load(page)
+  await page.locator('.card.chosen').click()
+  await expect(page.locator('.add')).toBeVisible()
+})
+
+test('historique de branche, cadrage, filtres et retour au départ', async ({ page }) => {
+  await load(page)
+  await page.getByText('Avec cousins', { exact: true }).click()
+  await page.locator('.filters summary').click()
+  await page.locator('.filters').getByLabel('Générations').selectOption('1')
+  await page.keyboard.press('Escape')
+  await page.getByText('Frise', { exact: true }).click()
+  await expect(page.locator('.year').first()).toBeVisible()
+  const before = await page.locator('.tools output').innerText()
+  await page.getByTitle('Agrandir', { exact: true }).click()
+  await expect(page.locator('.tools output')).not.toHaveText(before)
+  const zoom = await page.locator('.tools output').innerText()
+  const position = await page.locator('.card.chosen').boundingBox()
+  await page.getByRole('button', { name: /Voir l’arbre de Gabriel Laurent/ }).click()
+  await page.getByTitle('Vue précédente').click()
+  await expect(page.locator('.card.chosen')).toContainText('Camille')
+  await expect(page.locator('.tools output')).toHaveText(zoom)
+  await expect(page.locator('.filters summary b')).toHaveText('1')
+  await expect.poll(() => page.locator('.card.chosen').boundingBox()).toEqual(position)
+  await page.getByTitle('Vue suivante').click()
+  await expect(page.locator('.card.chosen')).toContainText('Gabriel')
+  await page.getByLabel('Mon arbre', { exact: true }).click()
+  await expect(page.locator('.card.chosen')).toContainText('Camille')
+  await page.keyboard.press('?')
+  await expect(page.locator('.guidebook')).toBeVisible()
+  await page.getByText('Vue immersive').click()
+  await expect(page.locator('header')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('header')).toBeVisible()
+})
+
+test('enregistrer, annuler, retrouver et échanger un style sans données familiales', async ({
+  page,
+}) => {
+  await load(page)
+  const panel = page.locator('#appearance')
+  await page.locator('.brush').click()
+  await panel.getByText('Nocturne').click()
+  await panel.getByText(/Mes styles/).click()
+  await panel.getByLabel('Nom du style').fill('Soir')
+  await panel.getByText('Enregistrer', { exact: true }).click()
+  const downloading = page.waitForEvent('download')
+  await panel.getByText('Exporter le style').click()
+  const path = await (await downloading).path()
+  await panel.getByText('Annuler').click()
+  await expect(page.locator('app-root')).not.toHaveClass(/dark/)
+  await page.reload()
+  await load(page)
+  await page.locator('.brush').click()
+  await panel.getByText(/Mes styles/).click()
+  await panel.getByText('Soir', { exact: true }).click()
+  await expect(page.locator('app-root')).toHaveClass(/dark/)
+  await panel.getByText('Style d’origine').click()
+  await panel.locator('input[type=file]').setInputFiles(path)
+  await expect(page.locator('app-root')).toHaveClass(/dark/)
+  await panel.locator('input[type=file]').setInputFiles('tests/fixtures/family.json')
+  await expect(panel.getByRole('status')).toContainText('Choisis un fichier')
+})
+
+test('sur mobile la modification est signalée et le répertoire est accessible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await load(page)
+  await expect(page.locator('.card.chosen')).toBeVisible()
+  await expect(page.locator('aside')).toBeHidden()
+  await page.keyboard.press('f')
+  await expect(page.locator('aside input')).toBeFocused()
+  await page.locator('nav button').first().click()
+  await page.locator('dialog .add').click()
+  await page.locator('[formcontrolname=title]').fill('Une fête')
+  await page.locator('event-editor button[type=submit]').click()
+  await page.locator('.close').click()
+  await expect(page.locator('.badge.dirty')).toBeVisible()
+})
+
+test('un portrait ajouté à la fiche apparaît dans les cartes et dans l’album', async ({ page }) => {
+  await load(page)
+  const card = page.locator('.card.chosen')
+  const buffer = await card.screenshot()
+  await card.click()
+  await page
+    .locator('person-profile input[type=file]')
+    .setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer })
+  await expect(page.locator('person-profile img')).toBeVisible()
+  await page.locator('.close').click()
+  await expect(card.locator('img')).toBeVisible()
+  await page.getByText('Journal familial', { exact: true }).click()
+  await page.getByRole('button', { name: 'Album', exact: true }).click()
+  await expect(page.locator('family-journal article')).toHaveCount(1)
+  await expect(page.locator('family-journal img')).toBeVisible()
+})
+test('pincer à deux doigts agrandit la vue sans ouvrir de fiche', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Simulation tactile Chromium')
+  await page.setViewportSize({ width: 390, height: 820 })
+  await load(page)
+  const view = page.locator('.view')
+  await expect(view).toBeVisible()
+  const client = await page.context().newCDPSession(page)
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  const zoom = async () => parseFloat(await page.locator('.tools output').innerText())
+  const before = await zoom()
+  const fingers = (d: number) => [
+    { x: 195 - d, y: 442, id: 1 },
+    { x: 195 + d, y: 442, id: 2 },
+  ]
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(35) })
+  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(65) })
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect.poll(zoom).toBeGreaterThan(before)
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+})
